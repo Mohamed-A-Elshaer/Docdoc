@@ -24,6 +24,14 @@ class FirebaseMessagingService {
     await _requestPermission();
     await _fetchToken();
     _configureForegroundCallbacks();
+    _firebaseMessaging.subscribeToTopic('all').then((val){
+
+      log('subscribed');
+
+    });
+
+
+
   }
 
   Future<void> _fetchToken() async {

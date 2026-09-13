@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:docdoc/core/helper_functions/build_error_bar.dart';
 import 'package:docdoc/core/helper_functions/responsive_dimesions.dart';
 import 'package:docdoc/core/helper_models/doctor_model.dart';
 import 'package:docdoc/core/helper_models/appointment_model.dart';
+import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/core/widgets/custom_app_bar.dart';
 import 'package:docdoc/core/widgets/custom_button.dart';
 import 'package:docdoc/features/bookAppoint/domain/entities/booking_entity.dart';
+import 'package:docdoc/features/bookAppoint/domain/usecases/notify_booking_success_usecase.dart';
 import 'package:docdoc/features/bookAppoint/presentation/views/widgets/booking_flow_success_header.dart';
 import 'package:docdoc/features/bookAppoint/presentation/views/widgets/booking_steps.dart';
 import 'package:docdoc/features/bookAppoint/presentation/views/widgets/confirmation_section.dart';
@@ -97,6 +101,12 @@ class _BookAppointViewBodyState extends State<BookAppointViewBody> {
                       3,
                       duration: const Duration(milliseconds: 300),
                       curve: Curves.easeIn,
+                    );
+                    unawaited(
+                      getIt<NotifyBookingSuccessUsecase>().call(
+                        doctorName: widget.doctorModel.name,
+                        notificationId: appointment.id,
+                      ),
                     );
                   },
                 );
