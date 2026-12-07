@@ -10,6 +10,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showLeading;
   final bool showAction;
   final IconData actionIcon;
+  final Widget? actionWidget;
   const CustomAppBar({
     super.key,
     required this.title,
@@ -19,6 +20,7 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showLeading = true,
     this.showAction = false,
     this.actionIcon = CupertinoIcons.barcode_viewfinder,
+    this.actionWidget,
   });
 
   @override
@@ -62,25 +64,31 @@ class CustomAppBar extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: showAction
           ? [
-              GestureDetector(
-                onTap: onActionTap,
-                child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-                  child: Container(
-                    height: 40,
-                    width: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border:
-                          Border.all(color: const Color(0xffEDEDED), width: 1),
+              actionWidget != null
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Center(child: actionWidget),
+                    )
+                  : GestureDetector(
+                      onTap: onActionTap,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            vertical: 16, horizontal: 16),
+                        child: Container(
+                          height: 40,
+                          width: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                                color: const Color(0xffEDEDED), width: 1),
+                          ),
+                          alignment: Alignment.center,
+                          child:
+                              Icon(actionIcon, color: Colors.black, size: 24),
+                        ),
+                      ),
                     ),
-                    alignment: Alignment.center,
-                    child: Icon(actionIcon, color: Colors.black, size: 24),
-                  ),
-                ),
-              ),
             ]
           : null,
     );

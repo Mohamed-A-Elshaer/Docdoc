@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:typed_data';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:http/http.dart' as http;
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest.dart' as tzdata;
+import 'package:timezone/timezone.dart' as tz;
 
 class LocalNotificationsService {
   static FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
@@ -18,8 +18,10 @@ class LocalNotificationsService {
   static const androidChannelName = 'DocDoc notifications';
   static const androidSoundName =
       'elevenlabs_positive_chime_for_accepted_user_input';
+  static bool _timeZonesReady = false;
 
   static Future<void> init() async {
+    await _ensureTimeZones();
     const initializationSettings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       iOS: DarwinInitializationSettings(),
@@ -44,6 +46,37 @@ class LocalNotificationsService {
             AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(channel);
     await androidPlugin?.requestNotificationsPermission();
+    await androidPlugin?.requestExactAlarmsPermission();
+  }
+
+  static Future<void> _ensureTimeZones() async {
+    if (_timeZonesReady) return;
+    tzdata.initializeTimeZones();
+    try {
+      final info = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(info.identifier));
+    } catch (_) {
+      tz.setLocalLocation(tz.UTC);
+    }
+    _timeZonesReady = true;
+  }
+
+  static NotificationDetails _notificationDetails() {
+    const android = AndroidNotificationDetails(
+      androidChannelId,
+      androidChannelName,
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+      sound: RawResourceAndroidNotificationSound(androidSoundName),
+      audioAttributesUsage: AudioAttributesUsage.notification,
+    );
+    const ios = DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+    return const NotificationDetails(android: android, iOS: ios);
   }
 
   static Future<void> showBasicNotification(RemoteMessage message) async {
@@ -89,27 +122,47 @@ class LocalNotificationsService {
       );
     }*/
 
-    final android = AndroidNotificationDetails(
-      androidChannelId,
-      androidChannelName,
-      importance: Importance.max,
-      priority: Priority.high,
-      playSound: true,
-      //styleInformation: styleInformation,
-      //largeIcon: bitmap,
-      sound: const RawResourceAndroidNotificationSound(androidSoundName),
-      audioAttributesUsage: AudioAttributesUsage.notification,
-    );
-    const ios = DarwinNotificationDetails(
-      presentAlert: true,
-      presentBadge: true,
-      presentSound: true,
-    );
     await flutterLocalNotificationsPlugin.show(
       id: id,
       title: title,
       body: body,
-      notificationDetails: NotificationDetails(android: android, iOS: ios),
+      notificationDetails: _notificationDetails(),
     );
+  }
+
+  static Future<void> scheduleLocalNotification({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledAt,
+  }) async {
+    await _ensureTimeZones();
+    final when = scheduledAt.isUtc ? scheduledAt.toLocal() : scheduledAt;
+    if (!when.isAfter(DateTime.now())) return;
+
+    final tzDate = tz.TZDateTime.from(when, tz.local);
+    try {
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tzDate,
+        notificationDetails: _notificationDetails(),
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+    } catch (_) {
+      await flutterLocalNotificationsPlugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: tzDate,
+        notificationDetails: _notificationDetails(),
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      );
+    }
+  }
+
+  static Future<void> cancelLocalNotification(int id) async {
+    await flutterLocalNotificationsPlugin.cancel(id: id);
   }
 }

@@ -1,6 +1,7 @@
 import 'package:docdoc/core/services/user_profile_display_notifier.dart';
 import 'package:docdoc/core/utils/app_text_styles.dart';
 import 'package:docdoc/core/utils/assets.dart';
+import 'package:docdoc/features/notifications/presentation/views/notifications_view.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -36,15 +37,21 @@ class CustomHomeAppBar extends StatelessWidget {
               ),
               Text(
                 'How Are you Today?',
-                style: TextStyles.regular11.copyWith(color: Color(0xff616161)),
+                style: TextStyles.regular11.copyWith(color: const Color(0xff616161)),
               ),
             ],
           ),
           const Spacer(),
-          CircleAvatar(
-            backgroundColor: const Color(0xffF5F5F5),
-            radius: 28,
-            child: SvgPicture.asset(Assets.imagesNotificationIcon),
+          GestureDetector(
+            onTap: () => Navigator.pushNamed(
+              context,
+              NotificationsView.routeName,
+            ),
+            child: CircleAvatar(
+              backgroundColor: const Color(0xffF5F5F5),
+              radius: 28,
+              child: SvgPicture.asset(Assets.imagesNotificationIcon),
+            ),
           )
         ],
       ),

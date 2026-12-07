@@ -46,13 +46,18 @@ class SupabaseDatabaseService implements DatabaseService {
   }
 
   @override
-  Future<void> addAppointment({
+  Future<int?> addAppointment({
     required String path,
     required Map<String, dynamic> data,
   }) async {
-    await Supabase.instance.client
+    final response = await Supabase.instance.client
         .from(path)
-        .upsert(data, onConflict: 'api_appointment_id');
+        .upsert(data, onConflict: 'api_appointment_id')
+        .select('id')
+        .single();
+    final rawId = response['id'];
+    if (rawId is int) return rawId;
+    return int.tryParse(rawId?.toString() ?? '');
   }
 
   @override
@@ -61,7 +66,7 @@ class SupabaseDatabaseService implements DatabaseService {
     final response = await Supabase.instance.client
         .from(path)
         .select()
-        .eq('api_appointment_id', appointID)
+        .eq('api_appointment_id', int.tryParse(appointID) ?? appointID)
         .maybeSingle();
     if (response == null) {
       return null;
@@ -366,5 +371,54 @@ class SupabaseDatabaseService implements DatabaseService {
       'review': reviewText.isEmpty ? null : reviewText,
       'is_edited': false,
     });
+  }
+
+  @override
+  Future<void> addLocalNotification({
+    required String path,
+    required Map<String, dynamic> data,
+  }) async {
+    await Supabase.instance.client.from(path).insert(data);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> getLocalNotificationsForUser({
+    required String path,
+    required String userId,
+  }) async {
+    final response = await Supabase.instance.client
+        .from(path)
+        .select()
+        .eq('user_id', userId)
+        .order('created_at', ascending: false);
+
+    final list = response as List;
+    return list.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+  }
+
+  @override
+  Future<void> markAllLocalNotificationsReadForUser({
+    required String path,
+    required String userId,
+  }) async {
+    await Supabase.instance.client
+        .from(path)
+        .update({'is_read': true})
+        .eq('user_id', userId)
+        .eq('is_read', false)
+        .lte('created_at', DateTime.now().toUtc().toIso8601String());
+  }
+
+  @override
+  Future<void> deleteLocalNotificationsByAppointmentAndType({
+    required String path,
+    required int appointmentId,
+    required String type,
+  }) async {
+    await Supabase.instance.client
+        .from(path)
+        .delete()
+        .eq('appointment_id', appointmentId)
+        .eq('type', type);
   }
 }

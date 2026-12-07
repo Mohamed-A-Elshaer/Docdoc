@@ -13,6 +13,7 @@ class CustomButton extends StatelessWidget {
     this.isOutlined = false,
     this.padding = const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
     this.val = 16,
+    this.textStyle,
   });
   final String text;
   final VoidCallback onPressed;
@@ -23,6 +24,7 @@ class CustomButton extends StatelessWidget {
   final bool isOutlined;
   final EdgeInsetsGeometry padding;
   final double val;
+  final TextStyle? textStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -37,6 +39,9 @@ class CustomButton extends StatelessWidget {
             style: TextButton.styleFrom(
                 foregroundColor: fg,
                 backgroundColor: bg,
+                padding: EdgeInsets.zero,
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 side: isOutlined
                     ? const BorderSide(color: AppColors.primaryColor)
                     : null,
@@ -54,12 +59,13 @@ class CustomButton extends StatelessWidget {
                   )
                 : Text(
                     text,
-                    style: TextStyle(
-                      color: fg,
-                      fontFamily: 'Inter',
-                      fontWeight: FontWeight.w600,
-                      fontSize: fontSize,
-                    ),
+                    style: textStyle?.copyWith(color: textStyle?.color ?? fg) ??
+                        TextStyle(
+                          color: fg,
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w600,
+                          fontSize: fontSize,
+                        ),
                   )),
       ),
     );

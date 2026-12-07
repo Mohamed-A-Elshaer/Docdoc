@@ -11,7 +11,7 @@ abstract class DatabaseService {
     required String uid,
   });
 
-  Future<void> addAppointment({
+  Future<int?> addAppointment({
     required String path,
     required Map<String, dynamic> data,
   });
@@ -68,5 +68,26 @@ abstract class DatabaseService {
     required String reviewText,
     required double displayedSeedRating,
     required int displayedSeedReviewCount,
+  });
+
+  Future<void> addLocalNotification({
+    required String path,
+    required Map<String, dynamic> data,
+  });
+
+  Future<List<Map<String, dynamic>>> getLocalNotificationsForUser({
+    required String path,
+    required String userId,
+  });
+
+  Future<void> markAllLocalNotificationsReadForUser({
+    required String path,
+    required String userId,
+  });
+
+  Future<void> deleteLocalNotificationsByAppointmentAndType({
+    required String path,
+    required int appointmentId,
+    required String type,
   });
 }

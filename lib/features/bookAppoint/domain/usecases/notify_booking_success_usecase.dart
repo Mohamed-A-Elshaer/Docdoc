@@ -8,10 +8,14 @@ class NotifyBookingSuccessUsecase {
   Future<void> call({
     required String doctorName,
     required int notificationId,
+    int? appointmentId,
+    DateTime? appointmentStart,
   }) {
     return _bookingNotificationRepo.showBookingSuccess(
       doctorName: doctorName,
       notificationId: notificationId,
+      appointmentId: appointmentId,
+      appointmentStart: appointmentStart,
     );
   }
 }

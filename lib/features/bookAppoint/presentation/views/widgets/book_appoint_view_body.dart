@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:docdoc/core/helper_functions/build_error_bar.dart';
+import 'package:docdoc/core/helper_functions/parse_appointment_start_time.dart';
 import 'package:docdoc/core/helper_functions/responsive_dimesions.dart';
 import 'package:docdoc/core/helper_models/doctor_model.dart';
 import 'package:docdoc/core/helper_models/appointment_model.dart';
@@ -93,7 +94,7 @@ class _BookAppointViewBodyState extends State<BookAppointViewBody> {
                 ConfirmationSection.confirmationSheet(
                   context,
                   widget.doctorModel,
-                  onBookingSuccess: (appointment) {
+                  onBookingSuccess: (appointment, supabaseAppointmentId) {
                     setState(() {
                       appointmentModel = appointment;
                     });
@@ -106,6 +107,10 @@ class _BookAppointViewBodyState extends State<BookAppointViewBody> {
                       getIt<NotifyBookingSuccessUsecase>().call(
                         doctorName: widget.doctorModel.name,
                         notificationId: appointment.id,
+                        appointmentId: supabaseAppointmentId,
+                        appointmentStart: parseAppointmentStartTime(
+                          appointment.appoint_time,
+                        ),
                       ),
                     );
                   },

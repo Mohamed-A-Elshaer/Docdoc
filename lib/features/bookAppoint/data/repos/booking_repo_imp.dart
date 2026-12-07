@@ -10,10 +10,11 @@ class BookingRepoImp extends BookingRepo {
   BookingRepoImp({required this.databaseService});
 
   @override
-  Future<void> addAppointment({required AppointEntity appoint}) async {
-    await databaseService.addAppointment(
+  Future<int?> addAppointment({required AppointEntity appoint}) async {
+    final id = await databaseService.addAppointment(
         path: BackendEndpoint.addAppointmentData, data: appoint.toMap());
     getIt<AppointmentsRefreshNotifier>().refresh();
+    return id;
   }
 
   @override

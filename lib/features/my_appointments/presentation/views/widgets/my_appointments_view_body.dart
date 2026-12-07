@@ -1,12 +1,15 @@
+import 'dart:async';
+
 import 'package:docdoc/core/widgets/custom_app_bar.dart';
 import 'package:docdoc/core/widgets/synced_tab_bar_page_view.dart';
 import 'package:docdoc/features/bookAppoint/domain/repos/booking_repo.dart';
+import 'package:docdoc/features/bookAppoint/domain/usecases/notify_cancellation_success_usecase.dart';
 import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/features/my_appointments/data/appointments_refresh_notifier.dart';
 import 'package:docdoc/features/my_appointments/data/my_appointments_loader.dart';
 import 'package:docdoc/features/my_appointments/domain/entities/user_appointment_entity.dart';
 import 'package:docdoc/features/my_appointments/presentation/views/reschedule_appointment_view.dart';
-import 'package:docdoc/features/my_appointments/presentation/widgets/my_appointment_cards.dart';
+import 'package:docdoc/features/my_appointments/presentation/views/widgets/my_appointment_cards.dart';
 import 'package:flutter/material.dart';
 
 class MyAppointmentsViewBody extends StatefulWidget {
@@ -80,6 +83,13 @@ class _MyAppointmentsViewBodyState extends State<MyAppointmentsViewBody> {
     await getIt<BookingRepo>().updateAppointmentById(
       id: item.supabaseRowId,
       data: {'status': 'cancelled'},
+    );
+    unawaited(
+      getIt<NotifyCancellationSuccessUsecase>().call(
+        doctorName: item.doctor.name,
+        notificationId: item.apiAppointmentId,
+        appointmentId: item.supabaseRowId,
+      ),
     );
   }
 

@@ -11,6 +11,7 @@ import '../../features/aboutDoctor/presentation/views/about_doctor_view.dart';
 import '../../features/bookAppoint/presentation/views/book_appoint_view.dart';
 import '../../features/home/presentation/views/home_view.dart';
 import '../../features/my_appointments/presentation/views/my_appointments_view.dart';
+import '../../features/notifications/presentation/views/notifications_view.dart';
 import '../../features/my_appointments/presentation/views/reschedule_appointment_view.dart';
 import '../../features/profile/presentation/views/faq_view.dart';
 import '../../features/profile/presentation/views/language_view.dart';
@@ -87,6 +88,12 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
     case MyAppointmentsView.routeName:
       return MaterialPageRoute(
         builder: (context) => const MyAppointmentsView(),
+        settings: settings,
+      );
+
+    case NotificationsView.routeName:
+      return MaterialPageRoute(
+        builder: (context) => const NotificationsView(),
         settings: settings,
       );
 

@@ -133,7 +133,8 @@ class ConfirmationSection extends StatelessWidget {
   static void confirmationSheet(
     BuildContext context,
     DoctorModel doctorModel, {
-    required Function(AppointmentModel) onBookingSuccess,
+    required Function(AppointmentModel appointment, int? supabaseAppointmentId)
+        onBookingSuccess,
   }) {
     // Capture providers from the parent route before showing the modal sheet,
     // since modal routes do not inherit them automatically.
@@ -371,7 +372,8 @@ class ConfirmationSection extends StatelessWidget {
     required BuildContext context,
     required DoctorModel doctorModel,
     required BookingEntity bookingEntity,
-    required Function(AppointmentModel) onBookingSuccess,
+    required Function(AppointmentModel appointment, int? supabaseAppointmentId)
+        onBookingSuccess,
     required VoidCallback onComplete,
   }) async {
     final dateTimeEntity = bookingEntity.dateTimeEntity!;
@@ -451,8 +453,10 @@ class ConfirmationSection extends StatelessWidget {
           appointPrice: appointment.appoint_price,
         );
 
+        int? supabaseAppointmentId;
         try {
-          await getIt<BookingRepo>().addAppointment(appoint: appointEntity);
+          supabaseAppointmentId =
+              await getIt<BookingRepo>().addAppointment(appoint: appointEntity);
         } catch (e) {
           print('Supabase appointment save error: $e');
           buildErrorBar(context,
@@ -464,7 +468,7 @@ class ConfirmationSection extends StatelessWidget {
         if (context.mounted) {
           Navigator.of(context).pop();
         }
-        onBookingSuccess(appointment);
+        onBookingSuccess(appointment, supabaseAppointmentId);
       } else {
         if (!isSuccess) {
           print('Appointment response message not recognized: "$message"');

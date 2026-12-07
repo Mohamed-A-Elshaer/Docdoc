@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:docdoc/core/helper_functions/build_error_bar.dart';
+import 'package:docdoc/core/helper_functions/parse_appointment_start_time.dart';
 import 'package:docdoc/core/helper_functions/responsive_dimesions.dart';
 import 'package:docdoc/core/helper_models/appointment_model.dart';
 import 'package:docdoc/core/widgets/custom_app_bar.dart';
@@ -12,6 +15,7 @@ import 'package:docdoc/features/bookAppoint/domain/entities/date_time_entity.dar
 import 'package:docdoc/features/my_appointments/presentation/views/reschedule_appointment_view.dart';
 import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/features/bookAppoint/domain/repos/booking_repo.dart';
+import 'package:docdoc/features/bookAppoint/domain/usecases/notify_reschedule_success_usecase.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -78,6 +82,14 @@ class _RescheduleAppointmentViewBodyState
         _success = true;
         _appointmentModel = appointment;
       });
+      unawaited(
+        getIt<NotifyRescheduleSuccessUsecase>().call(
+          doctorName: widget.args.doctor.name,
+          notificationId: appointment.id,
+          appointmentId: widget.args.supabaseAppointmentId,
+          appointmentStart: parseAppointmentStartTime(appointment.appoint_time),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() => _submitting = false);

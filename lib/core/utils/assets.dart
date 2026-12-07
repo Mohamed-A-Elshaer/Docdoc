@@ -12,8 +12,11 @@ class Assets {
   static const String imagesAppLogo = 'assets/images/appLogo.svg';
   static const String imagesAppleLogo = 'assets/images/appleLogo.svg';
   static const String imagesAppointCall = 'assets/images/appointCall.png';
+  static const String imagesAppointCancellation = 'assets/images/appointCancelation.svg';
   static const String imagesAppointInPerson =
       'assets/images/appointInPerson.png';
+  static const String imagesAppointSuccess =
+      'assets/images/appointSuccess.svg';
   static const String imagesAppointTypeIcon =
       'assets/images/appointTypeIcon.png';
   static const String imagesAppointVideoCall =
@@ -68,6 +71,8 @@ class Assets {
   static const String imagesProfAvatar = 'assets/images/profAvatar.png';
   static const String imagesPsychiatry = 'assets/images/psychiatry.png';
   static const String imagesRandy = 'assets/images/randy.png';
+  static const String imagesReminderIcon = 'assets/images/reminderIcon.svg';
+  static const String imagesRescheduleIcon = 'assets/images/rescheduleIcon.svg';
   static const String imagesSearchIcon = 'assets/images/searchIcon.svg';
   static const String imagesSecurityIcon = 'assets/images/securityIcon.svg';
   static const String imagesSettingsProfBtn =
