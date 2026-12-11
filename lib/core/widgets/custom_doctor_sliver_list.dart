@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:docdoc/core/api_services/doctor_module.dart';
+import 'package:docdoc/core/api_services/specialization_module.dart';
 import 'package:docdoc/core/helper_models/doctor_model.dart';
 import 'package:docdoc/features/aboutDoctor/presentation/views/about_doctor_view.dart';
 import 'package:docdoc/features/doctor_discovery/domain/entities/doctor_filter_entity.dart';
@@ -27,8 +28,11 @@ class CustomDoctorSliverList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final speciality = selectedSpeciality;
     return FutureBuilder<List<DoctorModel>>(
-        future: DoctorModule().getAllDoctorsWithMergedRatings(),
+        future: speciality == null || speciality.isEmpty
+            ? DoctorModule().getAllDoctorsWithMergedRatings()
+            : SpecializationModule().getDoctorsBySpecializationName(speciality),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const SliverToBoxAdapter(

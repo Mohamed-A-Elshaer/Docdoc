@@ -1,6 +1,4 @@
-import 'package:docdoc/core/api_services/user_module.dart';
 import 'package:docdoc/core/services/auth_email_change_session_service.dart';
-import 'package:docdoc/core/services/shared_preferences_singelton.dart';
 import 'package:docdoc/core/services/user_profile_display_notifier.dart';
 import 'package:docdoc/core/utils/app_text_styles.dart';
 import 'package:docdoc/core/utils/assets.dart';
@@ -45,7 +43,6 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
   String? _nameInitial;
   String? _phoneInitial;
   String? _emailInitial;
-  String? _genderFromDb;
   String? _phoneComplete;
 
   @override
@@ -77,7 +74,6 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
         _nameInitial = '';
         _phoneInitial = null;
         _emailInitial = email;
-        _genderFromDb = null;
         _phoneComplete = null;
         _loading = false;
       });
@@ -94,7 +90,6 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
       _nameInitial = s(map['name']) ?? '';
       _phoneInitial = s(map['phone']);
       _emailInitial = s(map['email']) ?? user.email?.trim();
-      _genderFromDb = s(map['gender']);
       _phoneComplete = _phoneInitial;
       _loading = false;
     });
@@ -130,45 +125,6 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
     final passwordChanged = pass.isNotEmpty || confirm.isNotEmpty;
 
     return nameChanged || emailChanged || phoneChanged || passwordChanged;
-  }
-
-  Future<void> _syncProfileToApi({
-    required String uid,
-    required String name,
-    required String email,
-    required String? phone,
-    required String password,
-    required String passwordConfirmation,
-  }) async {
-    final apiToken = Prefs.getString('api_token');
-    if (apiToken == null || apiToken.isEmpty) {
-      return;
-    }
-
-    final apiPassword = password.isNotEmpty
-        ? password
-        : (Prefs.getString('password_$uid') ?? '');
-    if (apiPassword.isEmpty) {
-      throw Exception(
-        'API profile update error.',
-      );
-    }
-
-    final apiPasswordConfirmation =
-        passwordConfirmation.isNotEmpty ? passwordConfirmation : apiPassword;
-
-    await UserModule().updateProfileWithWorkaround(
-      name: name,
-      email: email.trim(),
-      phone: UserModule.nationalPhoneFromE164(phone),
-      gender: UserModule.genderToApiValue(_genderFromDb),
-      password: apiPassword,
-      passwordConfirmation: apiPasswordConfirmation,
-    );
-
-    if (password.isNotEmpty) {
-      await Prefs.setString('password_$uid', password);
-    }
   }
 
   Future<void> _onSave() async {
@@ -271,27 +227,6 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
       await Supabase.instance.client
           .from(BackendEndpoint.addUserData)
           .upsert(row, onConflict: 'uid');
-
-      try {
-        await _syncProfileToApi(
-          uid: uid,
-          name: nameText.isEmpty ? '' : nameText,
-          email: emailText,
-          phone: phoneVal,
-          password: pass,
-          passwordConfirmation: confirm,
-        );
-      } catch (apiError) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'API profile update failed: $apiError',
-              ),
-            ),
-          );
-        }
-      }
 
       _passwordController.clear();
       _confirmPasswordController.clear();

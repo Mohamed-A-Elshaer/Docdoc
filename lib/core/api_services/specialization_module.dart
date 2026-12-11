@@ -1,32 +1,44 @@
-import 'package:docdoc/core/helper_models/environment.dart';
-import '../../../core/helper_classes/api.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../helper_functions/doctor_ratings_merger.dart';
+import '../helper_models/doctor_model.dart';
 import '../helper_models/specialization_model.dart';
+import 'doctor_module.dart';
 
 class SpecializationModule {
-  Future<List<SpecializationModel>> getAllSpecializations() async {
-    List<dynamic> data = await Api().get(
-      url: '${Environment.apiBaseUrl}specialization/index',
-      token:
-          null, // Api class will automatically use stored token from SharedPreferences
+  static const _catalogColumns =
+      'id, name, doctors(${DoctorModule.catalogColumns})';
+
+  Future<List<DoctorModel>> getDoctorsBySpecializationName(String name) async {
+    final row = await Supabase.instance.client
+        .from('specializations')
+        .select(_catalogColumns)
+        .eq('name', name)
+        .order('id', referencedTable: 'doctors')
+        .maybeSingle();
+    if (row == null) return [];
+    return DoctorRatingsMerger.mergeIntoDoctors(
+      SpecializationModel.fromJson(row).doctors,
     );
-    List<SpecializationModel> specializationList = [];
-    for (int i = 0; i < data.length; i++) {
-      specializationList.add(SpecializationModel.fromJson(data[i]));
-    }
-    return specializationList;
   }
 
-  Future<List<SpecializationModel>> showDoctorsSpecializations(
-      {required int categoryId}) async {
-    List<dynamic> data = await Api().get(
-      url: '${Environment.apiBaseUrl}specialization/show/$categoryId',
-      token:
-          null, // Api class will automatically use stored token from SharedPreferences
-    );
-    List<SpecializationModel> specializationList = [];
-    for (int i = 0; i < data.length; i++) {
-      specializationList.add(SpecializationModel.fromJson(data[i]));
-    }
-    return specializationList;
+  Future<List<SpecializationModel>> getAllSpecializations() async {
+    final rows = await Supabase.instance.client
+        .from('specializations')
+        .select(_catalogColumns)
+        .order('id')
+        .order('id', referencedTable: 'doctors');
+    return rows.map(SpecializationModel.fromJson).toList();
+  }
+
+  Future<List<SpecializationModel>> showDoctorsSpecializations({
+    required int categoryId,
+  }) async {
+    final rows = await Supabase.instance.client
+        .from('specializations')
+        .select(_catalogColumns)
+        .eq('id', categoryId)
+        .order('id', referencedTable: 'doctors');
+    return rows.map(SpecializationModel.fromJson).toList();
   }
 }

@@ -35,7 +35,7 @@ class DoctorSpecialityViewBody extends StatelessWidget {
     },
     {
       'imageName': Assets.imagesOphthalmology,
-      'speciality': 'Ophthalmology',
+      'speciality': 'Opthalmology',
     },
     {
       'imageName': Assets.imagesKidneys,

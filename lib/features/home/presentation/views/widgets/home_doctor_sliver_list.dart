@@ -46,7 +46,11 @@ class HomeDoctorSliverList extends StatelessWidget {
           final specialties = snapshot.data!;
           final List<DoctorModel> allDoctors = [];
           for (final s in specialties) {
-            allDoctors.addAll(s.doctors);
+            allDoctors.addAll(s.doctors.where(
+              (doctor) =>
+                  doctor.ratingModel.rate >= 4.0 &&
+                  doctor.ratingModel.rate <= 5.0,
+            ));
           }
           allDoctors
               .sort((a, b) => b.ratingModel.rate.compareTo(a.ratingModel.rate));
