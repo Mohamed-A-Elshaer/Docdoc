@@ -87,7 +87,7 @@ class _MyAppointmentsViewBodyState extends State<MyAppointmentsViewBody> {
     unawaited(
       getIt<NotifyCancellationSuccessUsecase>().call(
         doctorName: item.doctor.name,
-        notificationId: item.apiAppointmentId,
+        notificationId: item.supabaseRowId,
         appointmentId: item.supabaseRowId,
       ),
     );

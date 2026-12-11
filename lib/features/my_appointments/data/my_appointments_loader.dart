@@ -28,6 +28,7 @@ class MyAppointmentsLoader {
     if (user == null) return [];
 
     final rows = await getIt<BookingRepo>().getAppointmentsForUser(user.id);
+    if (rows.isEmpty) return [];
     final doctors = await DoctorModule().getAllDoctorsWithMergedRatings();
     final byDoctorId = <int, DoctorModel>{
       for (final d in doctors) d.id: d,
@@ -40,7 +41,7 @@ class MyAppointmentsLoader {
           rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '');
       if (rowId == null) continue;
 
-      final rawDoc = row['api_doctor_id'];
+      final rawDoc = row['doctors_id'];
       final docId =
           rawDoc is int ? rawDoc : int.tryParse(rawDoc?.toString() ?? '');
       if (docId == null) continue;
@@ -51,17 +52,11 @@ class MyAppointmentsLoader {
       final start = _parseStartTime(row['start_time']);
       if (start == null) continue;
 
-      final rawApi = row['api_appointment_id'];
-      final apiAppointId =
-          rawApi is int ? rawApi : int.tryParse(rawApi?.toString() ?? '') ?? 0;
-
       final status = row['status']?.toString() ?? '';
 
       result.add(
         UserAppointmentEntity(
           supabaseRowId: rowId,
-          apiAppointmentId: apiAppointId,
-          apiDoctorId: docId,
           startTime: start,
           rawStatus: status,
           doctor: doctor,
