@@ -46,6 +46,12 @@ class AppNotificationEntity {
   final bool isRead;
   final int appointmentId;
 
+  String get _doctorLabel {
+    final name = doctorName.trim();
+    if (name.isEmpty) return 'your doctor';
+    return name.toLowerCase().startsWith('dr.') ? name : 'Dr. $name';
+  }
+
   String get listTitle {
     switch (kind) {
       case AppNotificationKind.booked:
@@ -55,20 +61,20 @@ class AppNotificationEntity {
       case AppNotificationKind.rescheduled:
         return 'Schedule Changed';
       case AppNotificationKind.reminder:
-        return "Don't forget your appointment with Dr. $doctorName";
+        return "Don't forget your appointment with $_doctorLabel";
     }
   }
 
   String get listDescription {
     switch (kind) {
       case AppNotificationKind.booked:
-        return "Congratulations - your appointment is confirmed! We're looking forward to meeting with you and helping you achieve your goals.";
+        return "Congratulations - your appointment with $_doctorLabel is confirmed! We're looking forward to meeting with you and helping you achieve your goals.";
       case AppNotificationKind.cancelled:
-        return 'You have successfully canceled your appointment  with Dr. $doctorName. 50% of the funds will be returned to your account.';
+        return 'You have successfully canceled your appointment with $_doctorLabel. 50% of the funds will be returned to your account.';
       case AppNotificationKind.rescheduled:
-        return 'You have successfully changed your appointment with Dr. $doctorName. Don’t forget to active your reminder.';
+        return 'You have successfully changed your appointment with $_doctorLabel. Don’t forget to active your reminder.';
       case AppNotificationKind.reminder:
-        return "You've a booked an appointment with Dr. $doctorName that will be after 30 minutes, be ready!";
+        return "You've a booked an appointment with $_doctorLabel that will be after 30 minutes, be ready!";
     }
   }
 
@@ -86,9 +92,9 @@ class AppNotificationEntity {
           '${appointmentId}_${json['created_at'] ?? ''}',
       kind: AppNotificationKindX.fromType(json['type']?.toString()),
       doctorName: doctorName,
-      createdAt: DateTime.tryParse(json['created_at']?.toString() ?? '')
-              ?.toLocal() ??
-          DateTime.now(),
+      createdAt:
+          DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal() ??
+              DateTime.now(),
       isRead: json['is_read'] == true,
       appointmentId: appointmentId,
     );

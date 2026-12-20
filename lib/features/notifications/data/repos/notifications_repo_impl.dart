@@ -9,7 +9,8 @@ import 'package:docdoc/features/notifications/domain/repos/notifications_repo.da
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class NotificationsRepoImpl extends ChangeNotifier implements NotificationsRepo {
+class NotificationsRepoImpl extends ChangeNotifier
+    implements NotificationsRepo {
   NotificationsRepoImpl({required this.databaseService});
 
   final DatabaseService databaseService;
@@ -69,7 +70,7 @@ class NotificationsRepoImpl extends ChangeNotifier implements NotificationsRepo 
           }
         }
 
-        final doctors = await _doctorModule.getAllDoctorsWithMergedRatings();
+        final doctors = await _doctorModule.getAllDoctors();
         final doctorById = <int, DoctorModel>{
           for (final doctor in doctors) doctor.id: doctor,
         };
@@ -79,7 +80,7 @@ class NotificationsRepoImpl extends ChangeNotifier implements NotificationsRepo 
               final appointmentId = _parseInt(row['appointment_id']);
               final appointment =
                   appointmentId == null ? null : appointmentById[appointmentId];
-              final doctorId = _parseInt(appointment?['api_doctor_id']);
+              final doctorId = _parseInt(appointment?['doctors_id']);
               final doctorName =
                   doctorId == null ? '' : (doctorById[doctorId]?.name ?? '');
               return AppNotificationEntity.fromSupabaseRow(
