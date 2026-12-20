@@ -51,7 +51,7 @@ class BookingStepsPageView extends StatelessWidget {
       pages.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 21, horizontal: 24),
-          child: BookingDetailsSection(appointmentModel: appointmentModel!),
+          child: BookingDetailsSection(doctor: appointmentModel!.doctor),
         ),
       );
     }

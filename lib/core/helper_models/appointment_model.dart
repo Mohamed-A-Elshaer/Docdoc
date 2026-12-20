@@ -9,7 +9,6 @@ String _jsonToString(dynamic value) {
 class AppointmentModel {
   final int id;
   final DoctorModel doctor;
-  final Patient patient;
   final String appoint_time;
   final String appoint_end_time;
   final String status;
@@ -23,22 +22,7 @@ class AppointmentModel {
       required this.appoint_end_time,
       required this.status,
       required this.notes,
-      required this.appoint_price,
-      required this.patient});
-
-  factory AppointmentModel.fromJson(Map<String, dynamic> json) {
-    return AppointmentModel(
-        id: json['id'] is int
-            ? json['id'] as int
-            : int.tryParse(json['id'].toString()) ?? 0,
-        doctor: DoctorModel.fromJson(json['doctor'] as Map<String, dynamic>),
-        appoint_time: _jsonToString(json['appointment_time']),
-        appoint_end_time: _jsonToString(json['appointment_end_time']),
-        status: _jsonToString(json['status']),
-        notes: _jsonToString(json['notes']),
-        appoint_price: _jsonToString(json['appointment_price']),
-        patient: Patient.fromJson(json['patient'] as Map<String, dynamic>));
-  }
+      required this.appoint_price});
 }
 
 class Patient {

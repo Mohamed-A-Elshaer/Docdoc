@@ -46,21 +46,6 @@ class SupabaseDatabaseService implements DatabaseService {
   }
 
   @override
-  Future<int?> addAppointment({
-    required String path,
-    required Map<String, dynamic> data,
-  }) async {
-    final response = await Supabase.instance.client
-        .from(path)
-        .upsert(data, onConflict: 'api_appointment_id')
-        .select('id')
-        .single();
-    final rawId = response['id'];
-    if (rawId is int) return rawId;
-    return int.tryParse(rawId?.toString() ?? '');
-  }
-
-  @override
   Future<Map<String, dynamic>?> getAppointmentData(
       {required String path, required String appointID}) async {
     final response = await Supabase.instance.client
@@ -92,9 +77,9 @@ class SupabaseDatabaseService implements DatabaseService {
 
     final response = await client
         .from(appointmentsPath)
-        .select('id, user_uid, api_doctor_id, end_time, status')
+        .select('id, user_uid, doctors_id, end_time, status')
         .eq('user_uid', userUid)
-        .eq('api_doctor_id', doctorId);
+        .eq('doctors_id', doctorId);
 
     final rows = (response as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -153,16 +138,11 @@ class SupabaseDatabaseService implements DatabaseService {
     required String path,
     required int doctorId,
   }) async {
-    final response = await Supabase.instance.client.from(path).select();
-    final list = response as List;
-
-    // Filter by doctor id in Dart to be robust against column type differences
-    return list.map((e) => Map<String, dynamic>.from(e as Map)).where((row) {
-      final raw = row['api_doctor_id'];
-      if (raw == null) return false;
-      final parsed = int.tryParse(raw.toString());
-      return parsed == doctorId;
-    }).toList();
+    return Supabase.instance.client
+        .from(path)
+        .select('id, start_time')
+        .eq('doctors_id', doctorId)
+        .eq('status', 'pending');
   }
 
   @override
@@ -230,7 +210,7 @@ class SupabaseDatabaseService implements DatabaseService {
   }) async {
     final response = await Supabase.instance.client
         .from(path)
-        .select('api_doctor_id, rating, user_uid, reviews_count, created_at');
+        .select('doctors_id, rating, user_uid, reviews_count, created_at');
 
     final rows = (response as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -238,7 +218,7 @@ class SupabaseDatabaseService implements DatabaseService {
 
     final Map<int, List<Map<String, dynamic>>> byDoctor = {};
     for (final row in rows) {
-      final id = row['api_doctor_id'];
+      final id = row['doctors_id'];
       final doctorId = id is int ? id : int.tryParse(id.toString());
       if (doctorId == null) continue;
       byDoctor.putIfAbsent(doctorId, () => []).add(row);
@@ -297,7 +277,7 @@ class SupabaseDatabaseService implements DatabaseService {
     final existingForDoctor = await client
         .from(path)
         .select('id, user_uid, reviews_count, created_at')
-        .eq('api_doctor_id', doctorId);
+        .eq('doctors_id', doctorId);
 
     final rows = (existingForDoctor as List)
         .map((e) => Map<String, dynamic>.from(e as Map))
@@ -342,7 +322,7 @@ class SupabaseDatabaseService implements DatabaseService {
     // First real rating for this doctor: seed row (user_uid null) + user row.
     if (!hasAnyRating) {
       await client.from(path).insert({
-        'api_doctor_id': doctorId,
+        'doctors_id': doctorId,
         'user_uid': null,
         'appointment_id': null,
         'rating': seedRating,
@@ -351,7 +331,7 @@ class SupabaseDatabaseService implements DatabaseService {
         'is_edited': false,
       });
       await client.from(path).insert({
-        'api_doctor_id': doctorId,
+        'doctors_id': doctorId,
         'user_uid': userUid,
         'appointment_id': appointmentId,
         'rating': userRatingInt,
@@ -363,7 +343,7 @@ class SupabaseDatabaseService implements DatabaseService {
     }
 
     await client.from(path).insert({
-      'api_doctor_id': doctorId,
+      'doctors_id': doctorId,
       'user_uid': userUid,
       'appointment_id': appointmentId,
       'rating': userRatingInt,

@@ -16,17 +16,6 @@ class _PaymentSectionState extends State<PaymentSection>
     with AutomaticKeepAliveClientMixin {
   int selectedPaymentOption = -1;
 
-  String _getPaymentOptionString(int index) {
-    switch (index) {
-      case 0:
-        return 'Credit Card';
-      case 1:
-        return 'Paypal';
-      default:
-        return 'Credit Card';
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -57,26 +46,12 @@ class _PaymentSectionState extends State<PaymentSection>
                 final bookingEntity = context.read<BookingEntity>();
                 // Create or update paymentOptionEntity with current selection
                 bookingEntity.paymentOptionEntity = PaymentOptionEntity(
-                  paymentOption: _getPaymentOptionString(0),
+                  paymentOption: 'Credit Card',
                   isPaymentOptionChosen: true,
                 );
               });
             },
             text: 'Credit Card'),
-        PaymentOptionItem(
-            isSelected: selectedPaymentOption == 1,
-            onTap: () {
-              setState(() {
-                selectedPaymentOption = 1;
-                final bookingEntity = context.read<BookingEntity>();
-                // Create or update paymentOptionEntity with current selection
-                bookingEntity.paymentOptionEntity = PaymentOptionEntity(
-                  paymentOption: _getPaymentOptionString(1),
-                  isPaymentOptionChosen: true,
-                );
-              });
-            },
-            text: 'Paypal'),
       ],
     );
   }

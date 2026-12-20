@@ -1,4 +1,4 @@
-import 'package:docdoc/core/helper_models/appointment_model.dart';
+import 'package:docdoc/core/helper_models/doctor_model.dart';
 import 'package:docdoc/core/utils/app_text_styles.dart';
 import 'package:docdoc/core/widgets/custom_doctor_info_model.dart';
 import 'package:flutter/material.dart';
@@ -8,12 +8,12 @@ import 'booking_info_item.dart';
 class BookingDetailsSection extends StatelessWidget {
   const BookingDetailsSection({
     super.key,
-    required this.appointmentModel,
+    required this.doctor,
     this.extraSpaceBeforeBookingInformation = 0,
     this.extraSpaceBeforeDoctorInformation = 0,
   });
 
-  final AppointmentModel appointmentModel;
+  final DoctorModel doctor;
   final double extraSpaceBeforeBookingInformation;
   final double extraSpaceBeforeDoctorInformation;
 
@@ -44,7 +44,7 @@ class BookingDetailsSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         CustomDoctorInfoModel(
-          doctorModel: appointmentModel.doctor,
+          doctorModel: doctor,
           isAboutDoctorView: true,
           height: 80,
           width: 80,

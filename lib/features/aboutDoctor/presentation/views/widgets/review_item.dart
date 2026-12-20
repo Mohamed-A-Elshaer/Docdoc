@@ -140,7 +140,7 @@ class ReviewItem extends StatelessWidget {
     final response = await Supabase.instance.client
         .from('ratings')
         .select('rating, review, user_uid, created_at')
-        .eq('api_doctor_id', doctorId)
+        .eq('doctors_id', doctorId)
         .not('user_uid', 'is', null)
         .order('created_at', ascending: false);
     final reviews = (response as List)

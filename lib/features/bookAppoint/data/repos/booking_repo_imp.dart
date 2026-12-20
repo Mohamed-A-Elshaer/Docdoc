@@ -3,19 +3,10 @@ import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/features/my_appointments/data/appointments_refresh_notifier.dart';
 import 'package:docdoc/features/bookAppoint/domain/repos/booking_repo.dart';
 import '../../../../core/services/database_service.dart';
-import '../../domain/entities/appoint_entity.dart';
 
 class BookingRepoImp extends BookingRepo {
   final DatabaseService databaseService;
   BookingRepoImp({required this.databaseService});
-
-  @override
-  Future<int?> addAppointment({required AppointEntity appoint}) async {
-    final id = await databaseService.addAppointment(
-        path: BackendEndpoint.addAppointmentData, data: appoint.toMap());
-    getIt<AppointmentsRefreshNotifier>().refresh();
-    return id;
-  }
 
   @override
   Future<List<Map<String, dynamic>>> getAppointmentsByDoctorId(
