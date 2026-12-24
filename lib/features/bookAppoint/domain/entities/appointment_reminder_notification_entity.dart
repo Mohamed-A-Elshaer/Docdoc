@@ -1,3 +1,8 @@
+String notificationDoctorLabel(String doctorName) {
+  final name = doctorName.trim();
+  return name.toLowerCase().startsWith('dr.') ? name : 'Dr. $name';
+}
+
 enum AppointmentReminderLead {
   fourHours(Duration(hours: 4), '4 hours', 1),
   thirtyMinutes(Duration(minutes: 30), '30 minutes', 2);
@@ -23,9 +28,7 @@ class AppointmentReminderNotificationEntity {
     required String doctorName,
     required AppointmentReminderLead lead,
   }) {
-    final name = doctorName.trim();
-    final doctorLabel =
-        name.toLowerCase().startsWith('dr.') ? name : 'Dr. $name';
+    final doctorLabel = notificationDoctorLabel(doctorName);
     return AppointmentReminderNotificationEntity(
       title: "Don't forget your appointment with $doctorLabel",
       body:

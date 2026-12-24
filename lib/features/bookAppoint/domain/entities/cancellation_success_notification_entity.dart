@@ -1,3 +1,5 @@
+import 'appointment_reminder_notification_entity.dart' show notificationDoctorLabel;
+
 class CancellationSuccessNotificationEntity {
   const CancellationSuccessNotificationEntity({
     required this.title,
@@ -10,10 +12,11 @@ class CancellationSuccessNotificationEntity {
   factory CancellationSuccessNotificationEntity.fromDoctorName(
     String doctorName,
   ) {
+    final doctorLabel = notificationDoctorLabel(doctorName);
     return CancellationSuccessNotificationEntity(
       title: 'Appointment has been cancelled successfully',
       body:
-          'Appointment with Dr. $doctorName has been cancelled succesfully',
+          'Appointment with $doctorLabel has been cancelled succesfully',
     );
   }
 }
