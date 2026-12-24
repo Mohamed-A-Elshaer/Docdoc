@@ -10,6 +10,7 @@ abstract class NotificationsRepo {
     required AppNotificationKind kind,
     required int appointmentId,
     DateTime? createdAt,
+    int? reminderLeadMinutes,
   });
 
   Future<void> deleteNotifications({

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:docdoc/core/helper_functions/build_error_bar.dart';
 import 'package:docdoc/core/helper_functions/responsive_dimesions.dart';
 import 'package:docdoc/core/widgets/custom_app_bar.dart';
@@ -55,6 +53,12 @@ class _RescheduleAppointmentViewBodyState
         },
       );
       getIt<AppointmentsRefreshNotifier>().refresh();
+      await getIt<NotifyRescheduleSuccessUsecase>().call(
+        doctorName: widget.args.doctor.name,
+        notificationId: widget.args.supabaseAppointmentId,
+        appointmentId: widget.args.supabaseAppointmentId,
+        appointmentStart: slot,
+      );
       if (!mounted) return;
       bookingEntity.dateTimeEntity = DateTimeEntity(
         date: dt.date,
@@ -66,14 +70,6 @@ class _RescheduleAppointmentViewBodyState
       setState(() {
         _success = true;
       });
-      unawaited(
-        getIt<NotifyRescheduleSuccessUsecase>().call(
-          doctorName: widget.args.doctor.name,
-          notificationId: widget.args.supabaseAppointmentId,
-          appointmentId: widget.args.supabaseAppointmentId,
-          appointmentStart: slot,
-        ),
-      );
     } on PostgrestException catch (error) {
       if (mounted) buildErrorBar(context, error.message);
     } on FormatException {

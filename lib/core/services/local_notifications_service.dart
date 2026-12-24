@@ -1,5 +1,6 @@
-import 'dart:async';
+import 'package:docdoc/features/bookAppoint/domain/entities/appointment_reminder_notification_entity.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
@@ -8,10 +9,15 @@ import 'package:timezone/timezone.dart' as tz;
 class LocalNotificationsService {
   static FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
-  static StreamController<NotificationResponse> streamController =
-      StreamController();
-  static onTap(NotificationResponse notificationResponse) {
-    streamController.add(notificationResponse);
+  static const appointmentReminderPayload = 'my_appointments';
+  static final ValueNotifier<bool> pendingAppointmentNavigation =
+      ValueNotifier(false);
+
+  static void onTap(NotificationResponse response) {
+    if (response.payload == appointmentReminderPayload ||
+        AppointmentReminderNotificationIds.isReminderId(response.id)) {
+      pendingAppointmentNavigation.value = true;
+    }
   }
 
   static const androidChannelId = 'docdoc_chime';
@@ -29,8 +35,14 @@ class LocalNotificationsService {
     await flutterLocalNotificationsPlugin.initialize(
       settings: initializationSettings,
       onDidReceiveNotificationResponse: onTap,
-      onDidReceiveBackgroundNotificationResponse: onTap,
     );
+    final launchDetails =
+        await flutterLocalNotificationsPlugin.getNotificationAppLaunchDetails();
+    final launchResponse = launchDetails?.notificationResponse;
+    if (launchDetails?.didNotificationLaunchApp == true &&
+        launchResponse != null) {
+      onTap(launchResponse);
+    }
 
     const channel = AndroidNotificationChannel(
       androidChannelId,
@@ -41,8 +53,8 @@ class LocalNotificationsService {
       sound: RawResourceAndroidNotificationSound(androidSoundName),
       audioAttributesUsage: AudioAttributesUsage.notification,
     );
-    final androidPlugin = flutterLocalNotificationsPlugin
-        .resolvePlatformSpecificImplementation<
+    final androidPlugin =
+        flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>();
     await androidPlugin?.createNotificationChannel(channel);
     await androidPlugin?.requestNotificationsPermission();
@@ -80,7 +92,7 @@ class LocalNotificationsService {
   }
 
   static Future<void> showBasicNotification(RemoteMessage message) async {
-   /* Uint8List? imageBytes;
+    /* Uint8List? imageBytes;
     final imageUrl = message.notification?.android?.imageUrl;
 
     if (imageUrl != null && Uri.tryParse(imageUrl)?.hasScheme == true) {
@@ -98,7 +110,7 @@ class LocalNotificationsService {
       id: 0,
       title: message.notification?.title,
       body: message.notification?.body,
-     // imageBytes: imageBytes,
+      // imageBytes: imageBytes,
     );
   }
 
@@ -108,7 +120,7 @@ class LocalNotificationsService {
     required String? body,
     //Uint8List? imageBytes,
   }) async {
-  /*  StyleInformation? styleInformation;
+    /*  StyleInformation? styleInformation;
     ByteArrayAndroidBitmap? bitmap;
     if (imageBytes != null && imageBytes.isNotEmpty) {
       bitmap = ByteArrayAndroidBitmap.fromBase64String(
@@ -135,6 +147,7 @@ class LocalNotificationsService {
     required String title,
     required String body,
     required DateTime scheduledAt,
+    String? payload,
   }) async {
     await _ensureTimeZones();
     final when = scheduledAt.isUtc ? scheduledAt.toLocal() : scheduledAt;
@@ -149,6 +162,7 @@ class LocalNotificationsService {
         scheduledDate: tzDate,
         notificationDetails: _notificationDetails(),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        payload: payload,
       );
     } catch (_) {
       await flutterLocalNotificationsPlugin.zonedSchedule(
@@ -158,6 +172,7 @@ class LocalNotificationsService {
         scheduledDate: tzDate,
         notificationDetails: _notificationDetails(),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        payload: payload,
       );
     }
   }

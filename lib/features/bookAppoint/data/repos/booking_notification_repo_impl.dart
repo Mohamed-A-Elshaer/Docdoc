@@ -131,32 +131,30 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
   }) async {
     if (appointmentId == null || appointmentStart == null) return;
 
-    final start = appointmentStart.isUtc
-        ? appointmentStart.toLocal()
-        : appointmentStart;
-    if (!start.isAfter(DateTime.now())) return;
+    final start =
+        appointmentStart.isUtc ? appointmentStart.toLocal() : appointmentStart;
+    final now = DateTime.now();
+    if (!start.subtract(const Duration(minutes: 30)).isAfter(now)) return;
 
     for (final lead in AppointmentReminderLead.values) {
       final fireAt = start.subtract(lead.beforeAppointment);
+      if (!fireAt.isAfter(now)) continue;
 
-      if (lead.persistInApp) {
-        try {
-          await getIt<NotificationsRepo>().addNotification(
-            kind: AppNotificationKind.reminder,
-            appointmentId: appointmentId,
-            createdAt: fireAt.isAfter(DateTime.now()) ? fireAt : DateTime.now(),
-          );
-        } catch (e, stackTrace) {
-          log(
-            'Failed to insert reminder local_notifications row',
-            error: e,
-            stackTrace: stackTrace,
-            name: 'BookingNotificationRepoImpl',
-          );
-        }
+      try {
+        await getIt<NotificationsRepo>().addNotification(
+          kind: AppNotificationKind.reminder,
+          appointmentId: appointmentId,
+          createdAt: fireAt,
+          reminderLeadMinutes: lead.beforeAppointment.inMinutes,
+        );
+      } catch (e, stackTrace) {
+        log(
+          'Failed to insert reminder local_notifications row',
+          error: e,
+          stackTrace: stackTrace,
+          name: 'BookingNotificationRepoImpl',
+        );
       }
-
-      if (!fireAt.isAfter(DateTime.now())) continue;
 
       final copy = AppointmentReminderNotificationEntity.fromDoctorName(
         doctorName: doctorName,
@@ -171,6 +169,7 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
           title: copy.title,
           body: copy.body,
           scheduledAt: fireAt,
+          payload: LocalNotificationsService.appointmentReminderPayload,
         );
       } catch (e, stackTrace) {
         log(

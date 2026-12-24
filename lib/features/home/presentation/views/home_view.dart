@@ -1,9 +1,10 @@
+import 'package:docdoc/core/services/local_notifications_service.dart';
+import 'package:docdoc/features/my_appointments/presentation/views/my_appointments_view.dart';
 import 'package:docdoc/features/home/presentation/views/widgets/home_view_body.dart';
 import 'package:docdoc/features/home/presentation/views/widgets/custom_bottom_navigation_bar.dart';
 import 'package:docdoc/features/my_appointments/presentation/views/widgets/my_appointments_view_body.dart';
 import 'package:docdoc/features/profile/presentation/views/profile_view.dart';
 import 'package:docdoc/features/search/presentation/views/widgets/search_view_body.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class HomeView extends StatefulWidget {
@@ -17,6 +18,33 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   int _selectedIndex = 0;
   bool _isSearchActive = false;
+
+  @override
+  void initState() {
+    super.initState();
+    LocalNotificationsService.pendingAppointmentNavigation
+        .addListener(_openReminderAppointment);
+    _openReminderAppointment();
+  }
+
+  @override
+  void dispose() {
+    LocalNotificationsService.pendingAppointmentNavigation
+        .removeListener(_openReminderAppointment);
+    super.dispose();
+  }
+
+  void _openReminderAppointment() {
+    final pending = LocalNotificationsService.pendingAppointmentNavigation;
+    if (!pending.value) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !pending.value) return;
+      pending.value = false;
+      Navigator.of(context, rootNavigator: true)
+          .pushNamed(MyAppointmentsView.routeName);
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
 
   void _onItemSelected(int index) {
     setState(() {

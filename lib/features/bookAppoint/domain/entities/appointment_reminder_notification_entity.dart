@@ -1,14 +1,13 @@
 enum AppointmentReminderLead {
-  oneDay(Duration(days: 1), '1 day'),
-  fourHours(Duration(hours: 4), '4 hours'),
-  thirtyMinutes(Duration(minutes: 30), '30 minutes');
+  fourHours(Duration(hours: 4), '4 hours', 1),
+  thirtyMinutes(Duration(minutes: 30), '30 minutes', 2);
 
-  const AppointmentReminderLead(this.beforeAppointment, this.label);
+  const AppointmentReminderLead(
+      this.beforeAppointment, this.label, this.notificationOffset);
 
   final Duration beforeAppointment;
   final String label;
-
-  bool get persistInApp => this == AppointmentReminderLead.thirtyMinutes;
+  final int notificationOffset;
 }
 
 class AppointmentReminderNotificationEntity {
@@ -24,10 +23,13 @@ class AppointmentReminderNotificationEntity {
     required String doctorName,
     required AppointmentReminderLead lead,
   }) {
+    final name = doctorName.trim();
+    final doctorLabel =
+        name.toLowerCase().startsWith('dr.') ? name : 'Dr. $name';
     return AppointmentReminderNotificationEntity(
-      title: "Don't forget your appointment with Dr. $doctorName",
+      title: "Don't forget your appointment with $doctorLabel",
       body:
-          "You've a booked an appointment with Dr. $doctorName that will be after ${lead.label}, be ready!",
+          "You've a booked an appointment with $doctorLabel that will be after ${lead.label}, be ready!",
     );
   }
 }
@@ -35,19 +37,20 @@ class AppointmentReminderNotificationEntity {
 class AppointmentReminderNotificationIds {
   static const _base = 700000000;
 
+  static bool isReminderId(int? id) =>
+      id != null && id >= _base && id < _base + 150000000;
+
   static int forLead({
     required int appointmentId,
     required AppointmentReminderLead lead,
   }) {
     final bounded = appointmentId.abs() % 50000000;
-    return _base + bounded * 3 + lead.index;
+    return _base + bounded * 3 + lead.notificationOffset;
   }
 
   static List<int> allFor(int appointmentId) {
-    return AppointmentReminderLead.values
-        .map(
-          (lead) => forLead(appointmentId: appointmentId, lead: lead),
-        )
-        .toList();
+    final base = _base + (appointmentId.abs() % 50000000) * 3;
+    // Include the former one-day reminder ID so it can still be cancelled.
+    return [base, base + 1, base + 2];
   }
 }

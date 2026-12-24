@@ -37,6 +37,7 @@ class AppNotificationEntity {
     required this.createdAt,
     required this.isRead,
     required this.appointmentId,
+    this.reminderLeadMinutes = 30,
   });
 
   final String id;
@@ -45,6 +46,7 @@ class AppNotificationEntity {
   final DateTime createdAt;
   final bool isRead;
   final int appointmentId;
+  final int reminderLeadMinutes;
 
   String get _doctorLabel {
     final name = doctorName.trim();
@@ -74,7 +76,8 @@ class AppNotificationEntity {
       case AppNotificationKind.rescheduled:
         return 'You have successfully changed your appointment with $_doctorLabel. Don’t forget to active your reminder.';
       case AppNotificationKind.reminder:
-        return "You've a booked an appointment with $_doctorLabel that will be after 30 minutes, be ready!";
+        final lead = reminderLeadMinutes == 240 ? '4 hours' : '30 minutes';
+        return "You've a booked an appointment with $_doctorLabel that will be after $lead, be ready!";
     }
   }
 
@@ -97,6 +100,8 @@ class AppNotificationEntity {
               DateTime.now(),
       isRead: json['is_read'] == true,
       appointmentId: appointmentId,
+      reminderLeadMinutes:
+          int.tryParse(json['reminder_lead_minutes']?.toString() ?? '') ?? 30,
     );
   }
 }

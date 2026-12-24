@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:developer';
 
 import 'package:docdoc/core/api_services/doctor_module.dart';
@@ -17,12 +18,14 @@ class NotificationsRepoImpl extends ChangeNotifier
   final DoctorModule _doctorModule = DoctorModule();
 
   List<AppNotificationEntity> _items = [];
+  Timer? _visibilityTimer;
 
   @override
-  List<AppNotificationEntity> get items => List.unmodifiable(_items);
+  List<AppNotificationEntity> get items =>
+      List.unmodifiable(_items.where(_isVisibleInApp));
 
   @override
-  int get unreadCount => _items.where((e) => !e.isRead).length;
+  int get unreadCount => items.where((e) => !e.isRead).length;
 
   String? get _currentUserId {
     final uid = Supabase.instance.client.auth.currentUser?.id;
@@ -40,10 +43,34 @@ class NotificationsRepoImpl extends ChangeNotifier
     return !item.createdAt.isAfter(DateTime.now());
   }
 
+  void _scheduleNextReminderRefresh() {
+    _visibilityTimer?.cancel();
+    final now = DateTime.now();
+    final futureReminders = _items
+        .where((item) =>
+            item.kind == AppNotificationKind.reminder &&
+            item.createdAt.isAfter(now))
+        .map((item) => item.createdAt)
+        .toList()
+      ..sort();
+    if (futureReminders.isEmpty) return;
+    _visibilityTimer = Timer(futureReminders.first.difference(now), () {
+      notifyListeners();
+      _scheduleNextReminderRefresh();
+    });
+  }
+
+  @override
+  void dispose() {
+    _visibilityTimer?.cancel();
+    super.dispose();
+  }
+
   @override
   Future<void> fetchNotifications() async {
     final userId = _currentUserId;
     if (userId == null) {
+      _visibilityTimer?.cancel();
       _items = [];
       notifyListeners();
       return;
@@ -75,21 +102,18 @@ class NotificationsRepoImpl extends ChangeNotifier
           for (final doctor in doctors) doctor.id: doctor,
         };
 
-        _items = rows
-            .map((row) {
-              final appointmentId = _parseInt(row['appointment_id']);
-              final appointment =
-                  appointmentId == null ? null : appointmentById[appointmentId];
-              final doctorId = _parseInt(appointment?['doctors_id']);
-              final doctorName =
-                  doctorId == null ? '' : (doctorById[doctorId]?.name ?? '');
-              return AppNotificationEntity.fromSupabaseRow(
-                row,
-                doctorName: doctorName,
-              );
-            })
-            .where(_isVisibleInApp)
-            .toList();
+        _items = rows.map((row) {
+          final appointmentId = _parseInt(row['appointment_id']);
+          final appointment =
+              appointmentId == null ? null : appointmentById[appointmentId];
+          final doctorId = _parseInt(appointment?['doctors_id']);
+          final doctorName =
+              doctorId == null ? '' : (doctorById[doctorId]?.name ?? '');
+          return AppNotificationEntity.fromSupabaseRow(
+            row,
+            doctorName: doctorName,
+          );
+        }).toList();
       } catch (_) {
         _items = rows
             .map(
@@ -98,7 +122,6 @@ class NotificationsRepoImpl extends ChangeNotifier
                 doctorName: '',
               ),
             )
-            .where(_isVisibleInApp)
             .toList();
       }
     } catch (e, stackTrace) {
@@ -109,6 +132,7 @@ class NotificationsRepoImpl extends ChangeNotifier
         name: 'NotificationsRepoImpl',
       );
     } finally {
+      _scheduleNextReminderRefresh();
       notifyListeners();
     }
   }
@@ -118,6 +142,7 @@ class NotificationsRepoImpl extends ChangeNotifier
     required AppNotificationKind kind,
     required int appointmentId,
     DateTime? createdAt,
+    int? reminderLeadMinutes,
   }) async {
     final userId = _currentUserId;
     if (userId == null) {
@@ -136,6 +161,9 @@ class NotificationsRepoImpl extends ChangeNotifier
     };
     if (createdAt != null) {
       data['created_at'] = createdAt.toUtc().toIso8601String();
+    }
+    if (kind == AppNotificationKind.reminder && reminderLeadMinutes != null) {
+      data['reminder_lead_minutes'] = reminderLeadMinutes;
     }
     await databaseService.addLocalNotification(
       path: BackendEndpoint.localNotifications,
@@ -159,7 +187,7 @@ class NotificationsRepoImpl extends ChangeNotifier
   Future<void> markAllAsRead() async {
     final userId = _currentUserId;
     if (userId == null) return;
-    if (_items.every((e) => e.isRead)) return;
+    if (items.every((e) => e.isRead)) return;
 
     await databaseService.markAllLocalNotificationsReadForUser(
       path: BackendEndpoint.localNotifications,
