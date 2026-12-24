@@ -73,22 +73,23 @@ class LocalNotificationsService {
     _timeZonesReady = true;
   }
 
-  static NotificationDetails _notificationDetails() {
-    const android = AndroidNotificationDetails(
+  static NotificationDetails _notificationDetails(String? body) {
+    final android = AndroidNotificationDetails(
       androidChannelId,
       androidChannelName,
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      sound: RawResourceAndroidNotificationSound(androidSoundName),
+      sound: const RawResourceAndroidNotificationSound(androidSoundName),
       audioAttributesUsage: AudioAttributesUsage.notification,
+      styleInformation: body == null ? null : BigTextStyleInformation(body),
     );
     const ios = DarwinNotificationDetails(
       presentAlert: true,
       presentBadge: true,
       presentSound: true,
     );
-    return const NotificationDetails(android: android, iOS: ios);
+    return NotificationDetails(android: android, iOS: ios);
   }
 
   static Future<void> showBasicNotification(RemoteMessage message) async {
@@ -138,7 +139,7 @@ class LocalNotificationsService {
       id: id,
       title: title,
       body: body,
-      notificationDetails: _notificationDetails(),
+      notificationDetails: _notificationDetails(body),
     );
   }
 
@@ -160,7 +161,7 @@ class LocalNotificationsService {
         title: title,
         body: body,
         scheduledDate: tzDate,
-        notificationDetails: _notificationDetails(),
+        notificationDetails: _notificationDetails(body),
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
         payload: payload,
       );
@@ -170,7 +171,7 @@ class LocalNotificationsService {
         title: title,
         body: body,
         scheduledDate: tzDate,
-        notificationDetails: _notificationDetails(),
+        notificationDetails: _notificationDetails(body),
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         payload: payload,
       );

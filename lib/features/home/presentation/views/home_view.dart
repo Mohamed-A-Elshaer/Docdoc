@@ -1,4 +1,6 @@
 import 'package:docdoc/core/services/local_notifications_service.dart';
+import 'package:docdoc/core/services/get_it_service.dart';
+import 'package:docdoc/features/notifications/data/repos/notifications_repo_impl.dart';
 import 'package:docdoc/features/my_appointments/presentation/views/my_appointments_view.dart';
 import 'package:docdoc/features/home/presentation/views/widgets/home_view_body.dart';
 import 'package:docdoc/features/home/presentation/views/widgets/custom_bottom_navigation_bar.dart';
@@ -18,10 +20,16 @@ class HomeView extends StatefulWidget {
 class _HomeViewState extends State<HomeView> {
   int _selectedIndex = 0;
   bool _isSearchActive = false;
+  late final AppLifecycleListener _lifecycleListener;
 
   @override
   void initState() {
     super.initState();
+    final notifications = getIt<NotificationsRepoImpl>();
+    _lifecycleListener = AppLifecycleListener(
+      onResume: notifications.fetchNotifications,
+    );
+    notifications.fetchNotifications();
     LocalNotificationsService.pendingAppointmentNavigation
         .addListener(_openReminderAppointment);
     _openReminderAppointment();
@@ -29,6 +37,7 @@ class _HomeViewState extends State<HomeView> {
 
   @override
   void dispose() {
+    _lifecycleListener.dispose();
     LocalNotificationsService.pendingAppointmentNavigation
         .removeListener(_openReminderAppointment);
     super.dispose();

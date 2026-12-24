@@ -19,6 +19,8 @@ class NotificationsRepoImpl extends ChangeNotifier
 
   List<AppNotificationEntity> _items = [];
   Timer? _visibilityTimer;
+  int _fetchGeneration = 0;
+  String? _loadedUserId;
 
   @override
   List<AppNotificationEntity> get items =>
@@ -68,7 +70,13 @@ class NotificationsRepoImpl extends ChangeNotifier
 
   @override
   Future<void> fetchNotifications() async {
+    final generation = ++_fetchGeneration;
     final userId = _currentUserId;
+    if (_loadedUserId != userId) {
+      _loadedUserId = userId;
+      _items = [];
+      _visibilityTimer?.cancel();
+    }
     if (userId == null) {
       _visibilityTimer?.cancel();
       _items = [];
@@ -98,6 +106,7 @@ class NotificationsRepoImpl extends ChangeNotifier
         }
 
         final doctors = await _doctorModule.getAllDoctors();
+        if (generation != _fetchGeneration || userId != _currentUserId) return;
         final doctorById = <int, DoctorModel>{
           for (final doctor in doctors) doctor.id: doctor,
         };
@@ -115,6 +124,7 @@ class NotificationsRepoImpl extends ChangeNotifier
           );
         }).toList();
       } catch (_) {
+        if (generation != _fetchGeneration || userId != _currentUserId) return;
         _items = rows
             .map(
               (row) => AppNotificationEntity.fromSupabaseRow(
@@ -169,6 +179,7 @@ class NotificationsRepoImpl extends ChangeNotifier
       path: BackendEndpoint.localNotifications,
       data: data,
     );
+    await fetchNotifications();
   }
 
   @override
@@ -181,6 +192,7 @@ class NotificationsRepoImpl extends ChangeNotifier
       appointmentId: appointmentId,
       type: kind.typeValue,
     );
+    await fetchNotifications();
   }
 
   @override

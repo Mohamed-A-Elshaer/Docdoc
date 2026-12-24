@@ -1,3 +1,5 @@
+import 'package:docdoc/core/services/get_it_service.dart';
+import 'package:docdoc/features/notifications/data/repos/notifications_repo_impl.dart';
 import 'package:docdoc/core/services/user_profile_display_notifier.dart';
 import 'package:docdoc/core/utils/app_text_styles.dart';
 import 'package:docdoc/core/utils/assets.dart';
@@ -11,6 +13,7 @@ class CustomHomeAppBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profileNotifier = UserProfileDisplayNotifier.instance;
+    final notifications = getIt<NotificationsRepoImpl>();
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 16),
       child: Row(
@@ -37,7 +40,8 @@ class CustomHomeAppBar extends StatelessWidget {
               ),
               Text(
                 'How Are you Today?',
-                style: TextStyles.regular11.copyWith(color: const Color(0xff616161)),
+                style: TextStyles.regular11
+                    .copyWith(color: const Color(0xff616161)),
               ),
             ],
           ),
@@ -47,10 +51,26 @@ class CustomHomeAppBar extends StatelessWidget {
               context,
               NotificationsView.routeName,
             ),
-            child: CircleAvatar(
-              backgroundColor: const Color(0xffF5F5F5),
-              radius: 28,
+            child: ListenableBuilder(
+              listenable: notifications,
               child: SvgPicture.asset(Assets.imagesNotificationIcon),
+              builder: (context, child) => CircleAvatar(
+                backgroundColor: const Color(0xffF5F5F5),
+                radius: 28,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                children: [
+                  child!,
+                  if (notifications.unreadCount > 0)
+                    const Positioned(
+                      top: -1,
+                      right: -1,
+                      child:
+                          CircleAvatar(radius: 5, backgroundColor: Colors.red),
+                    ),
+                ],
+                ),
+              ),
             ),
           )
         ],
