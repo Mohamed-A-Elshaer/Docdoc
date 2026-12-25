@@ -49,8 +49,8 @@ class _RecommendedDoctorsViewBodyState
     return Scaffold(
         appBar: CustomAppBar(
           onTap: () => Navigator.of(context).pop(),
-          title: 'Recommended Doctors',
-          leftPadding: 0,
+          title: 'All Doctors',
+          leftPadding: 60,
         ),
         floatingActionButton: TopPageIcon(scrollController: controller),
         body: CustomScrollView(
