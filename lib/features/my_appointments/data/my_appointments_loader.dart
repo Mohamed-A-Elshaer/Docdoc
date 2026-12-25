@@ -1,28 +1,12 @@
 import 'package:docdoc/core/api_services/doctor_module.dart';
+import 'package:docdoc/core/helper_functions/parse_appointment_start_time.dart';
 import 'package:docdoc/core/helper_models/doctor_model.dart';
 import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/features/bookAppoint/domain/repos/booking_repo.dart';
 import 'package:docdoc/features/my_appointments/domain/entities/user_appointment_entity.dart';
-import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class MyAppointmentsLoader {
-  static DateTime? _parseStartTime(dynamic value) {
-    if (value == null) return null;
-    final s = value.toString().trim();
-    if (s.isEmpty) return null;
-    try {
-      return DateTime.parse(s);
-    } catch (_) {}
-    try {
-      return DateFormat('EEEE, MMMM d, yyyy h:mm a').parse(s);
-    } catch (_) {}
-    try {
-      return DateFormat('yyyy-MM-dd HH:mm').parse(s);
-    } catch (_) {}
-    return null;
-  }
-
   Future<List<UserAppointmentEntity>> loadForCurrentUser() async {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return [];
@@ -49,7 +33,7 @@ class MyAppointmentsLoader {
       final doctor = byDoctorId[docId];
       if (doctor == null) continue;
 
-      final start = _parseStartTime(row['start_time']);
+      final start = parseAppointmentStartTime(row['start_time']);
       if (start == null) continue;
 
       final status = row['status']?.toString() ?? '';
@@ -58,6 +42,7 @@ class MyAppointmentsLoader {
         UserAppointmentEntity(
           supabaseRowId: rowId,
           startTime: start,
+          endTime: parseAppointmentStartTime(row['end_time']),
           rawStatus: status,
           doctor: doctor,
         ),
