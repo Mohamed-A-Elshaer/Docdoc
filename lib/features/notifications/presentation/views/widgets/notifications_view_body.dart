@@ -48,7 +48,7 @@ class _NotificationsViewBodyState extends State<NotificationsViewBody> {
 
         return Scaffold(
           appBar: CustomAppBar(
-            title: 'Notification',
+            title: 'Notifications',
             leftPadding: 50,
             showLeading: true,
             showAction: true,

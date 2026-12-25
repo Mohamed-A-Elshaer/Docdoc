@@ -10,6 +10,8 @@ import 'package:docdoc/features/my_appointments/data/my_appointments_loader.dart
 import 'package:docdoc/features/my_appointments/domain/entities/user_appointment_entity.dart';
 import 'package:docdoc/features/my_appointments/presentation/views/reschedule_appointment_view.dart';
 import 'package:docdoc/features/my_appointments/presentation/views/widgets/my_appointment_cards.dart';
+import 'package:flutter/cupertino.dart'
+    show CupertinoAlertDialog, CupertinoDialogAction, showCupertinoDialog;
 import 'package:flutter/material.dart';
 
 class MyAppointmentsViewBody extends StatefulWidget {
@@ -80,6 +82,26 @@ class _MyAppointmentsViewBodyState extends State<MyAppointmentsViewBody> {
       _all.where((e) => e.isCancelled).toList();
 
   Future<void> _cancel(UserAppointmentEntity item) async {
+    final confirmed = await showCupertinoDialog<bool>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => CupertinoAlertDialog(
+        title: const Text('Alert'),
+        content: const Text('Do you really want to cancel the appointment?'),
+        actions: [
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Keep', style: TextStyle(color: Colors.black)),
+          ),
+          CupertinoDialogAction(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Cancel', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
     await getIt<BookingRepo>().updateAppointmentById(
       id: item.supabaseRowId,
       data: {'status': 'cancelled'},
