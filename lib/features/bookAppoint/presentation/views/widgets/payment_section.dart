@@ -1,24 +1,17 @@
 import 'package:docdoc/core/utils/app_text_styles.dart';
 import 'package:docdoc/features/bookAppoint/presentation/views/widgets/payment_option_item.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 import '../../../domain/entities/booking_entity.dart';
 import '../../../domain/entities/payment_option_entity.dart';
 
-class PaymentSection extends StatefulWidget {
+class PaymentSection extends StatelessWidget {
   const PaymentSection({super.key});
 
   @override
-  State<PaymentSection> createState() => _PaymentSectionState();
-}
-
-class _PaymentSectionState extends State<PaymentSection>
-    with AutomaticKeepAliveClientMixin {
-  int selectedPaymentOption = -1;
-
-  @override
   Widget build(BuildContext context) {
-    super.build(context);
+    final booking = context.watch<BookingEntity>();
+    final selected = booking.paymentOptionEntity?.paymentOption;
     return Column(
       children: [
         const SizedBox(
@@ -37,25 +30,20 @@ class _PaymentSectionState extends State<PaymentSection>
         const SizedBox(
           height: 10,
         ),
-        PaymentOptionItem(
-            isSelected: selectedPaymentOption == 0,
-            isCreditCard: selectedPaymentOption == 0,
-            onTap: () {
-              setState(() {
-                selectedPaymentOption = 0;
-                final bookingEntity = context.read<BookingEntity>();
-                // Create or update paymentOptionEntity with current selection
-                bookingEntity.paymentOptionEntity = PaymentOptionEntity(
-                  paymentOption: 'Credit Card',
-                  isPaymentOptionChosen: true,
-                );
-              });
-            },
-            text: 'Credit Card'),
+        for (final method in const [
+          PaymentOptionEntity.creditCard,
+          PaymentOptionEntity.payPal,
+        ])
+          PaymentOptionItem(
+            text: method,
+            isSelected: selected == method,
+            isCreditCard: method == PaymentOptionEntity.creditCard,
+            onTap: () => booking.paymentOptionEntity = PaymentOptionEntity(
+              paymentOption: method,
+              isPaymentOptionChosen: true,
+            ),
+          ),
       ],
     );
   }
-
-  @override
-  bool get wantKeepAlive => true;
 }

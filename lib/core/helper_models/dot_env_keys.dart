@@ -33,26 +33,4 @@ final class DotEnvKeys {
     }
     return key;
   }
-
-  static String get paypalClientId {
-    final key = dotenv.env['paypal_clientId'];
-    if (key == null || key.isEmpty) {
-      throw StateError(
-        'paypal_clientId is missing. Add it to '
-        '${kDebugMode ? '.env.development' : '.env.production'}.',
-      );
-    }
-    return key;
-  }
-
-  static String get paypalSecretKey {
-    final key = dotenv.env['paypal_secretKey'];
-    if (key == null || key.isEmpty) {
-      throw StateError(
-        'paypal_secretKey is missing. Add it to '
-        '${kDebugMode ? '.env.development' : '.env.production'}.',
-      );
-    }
-    return key;
-  }
 }

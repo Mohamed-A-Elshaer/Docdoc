@@ -4,7 +4,6 @@ import 'package:docdoc/core/errors/failures.dart';
 import 'package:dio/dio.dart';
 import 'package:docdoc/core/services/paypal_service.dart';
 import 'package:docdoc/core/services/stripe_service.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 
 import 'package:docdoc/features/checkout/data/models/payment_intent_input_model.dart';
@@ -41,22 +40,21 @@ class CheckoutRepoImpl extends CheckoutRepo {
   }
 
   @override
-  Future<Either<Failures, void>> makePayPalPayment({
-    required BuildContext context,
+  Future<Either<Failures, Map<String, dynamic>>> makePayPalPayment({
+    required PayPalApproval approve,
     required PayPalTransactionInputModel transactionInputModel,
   }) async {
     try {
-      await payPalService.makePayment(
-        context: context,
+      final appointment = await payPalService.makePayment(
+        approve: approve,
         transactionInputModel: transactionInputModel,
       );
-      return right(null);
-    } on PayPalPaymentCancelledException catch (e) {
-      return left(ServerFailures(e.message));
+      return right(appointment);
     } on PayPalPaymentFailedException catch (e) {
       return left(ServerFailures(e.message));
-    } catch (e) {
-      return left(ServerFailures(e.toString()));
+    } catch (_) {
+      return left(ServerFailures(
+          'PayPal checkout could not be completed. Please retry.'));
     }
   }
 

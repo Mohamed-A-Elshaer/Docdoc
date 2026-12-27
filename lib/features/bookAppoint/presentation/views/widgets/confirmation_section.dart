@@ -7,6 +7,10 @@ import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/core/widgets/custom_doctor_info_model.dart';
 import 'package:docdoc/core/widgets/custom_text_button.dart';
 import 'package:docdoc/features/bookAppoint/domain/entities/booking_entity.dart';
+import 'package:docdoc/features/bookAppoint/domain/entities/payment_option_entity.dart';
+import 'package:docdoc/features/checkout/data/models/paypal_transaction_input_model.dart';
+import 'package:docdoc/features/checkout/presentation/cubits/paypal_payment_cubit.dart';
+import 'package:docdoc/features/checkout/presentation/views/paypal_approval_dialog.dart';
 import 'package:docdoc/features/bookAppoint/presentation/views/widgets/booking_info_item.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
@@ -78,11 +82,10 @@ class ConfirmationSection extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Image.asset(
-                      Assets.imagesPaypal,
-                      height: 40,
-                      width: 40,
-                    ),
+                    if (paymentOption == PaymentOptionEntity.payPal)
+                      Image.asset(Assets.imagesPaypal, height: 40, width: 40)
+                    else
+                      const Icon(Icons.credit_card, size: 40),
                     const SizedBox(
                       width: 8,
                     ),
@@ -133,6 +136,9 @@ class ConfirmationSection extends StatelessWidget {
     // Capture providers from the parent route before showing the modal sheet,
     // since modal routes do not inherit them automatically.
     final bookingEntity = Provider.of<BookingEntity>(context, listen: false);
+    final payPal = context.read<PayPalPaymentCubit>();
+    String? paidIntentId;
+    var isBooking = false;
 
     showModalBottomSheet(
       context: context,
@@ -142,8 +148,6 @@ class ConfirmationSection extends StatelessWidget {
         minHeight: ResponsiveDimensions.responsiveHeight(context, 300),
       ),
       builder: (modalContext) {
-        String? paidIntentId;
-        var isBooking = false;
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: SingleChildScrollView(
@@ -230,45 +234,68 @@ class ConfirmationSection extends StatelessWidget {
                               buttonContext, 'Please select date and time');
                           return;
                         }
-                        if (bookingEntity.paymentOptionEntity?.paymentOption !=
-                            'Credit Card') {
-                          buildErrorBar(buttonContext,
-                              'Select Credit Card to book this appointment.');
+                        final method =
+                            bookingEntity.paymentOptionEntity?.paymentOption;
+                        if (method != PaymentOptionEntity.creditCard &&
+                            method != PaymentOptionEntity.payPal) {
+                          buildErrorBar(
+                              buttonContext, 'Please select a payment method.');
                           return;
                         }
 
                         setLocalState(() => isBooking = true);
                         try {
-                          if (paidIntentId == null) {
-                            final date = DateFormat('EEEE, dd MMMM yyyy')
-                                .parseStrict(dateTime.date);
-                            final time = DateFormat('hh.mm a')
-                                .parseStrict(dateTime.time);
-                            final slot = DateTime(date.year, date.month,
-                                date.day, time.hour, time.minute);
-                            final checkout = await _callBooking({
-                              'action': 'start',
-                              'doctor_id': doctorModel.id,
-                              'start': DateFormat("yyyy-MM-dd'T'HH:mm:ss")
-                                  .format(slot),
-                            });
-                            if (checkout['paid'] != true) {
-                              if (!buttonContext.mounted) return;
-                              await Stripe.instance.initPaymentSheet(
-                                paymentSheetParameters:
-                                    SetupPaymentSheetParameters(
-                                  paymentIntentClientSecret:
-                                      checkout['client_secret'] as String,
-                                  merchantDisplayName: 'Docdoc Corp.',
-                                ),
-                              );
-                              await Stripe.instance.presentPaymentSheet();
+                          final Map<String, dynamic> row;
+                          if (method == PaymentOptionEntity.payPal) {
+                            final result = await payPal.makePaymentAsync(
+                              transactionInputModel:
+                                  PayPalTransactionInputModel(
+                                doctorId: doctorModel.id,
+                                start: _slot(dateTime.date, dateTime.time),
+                              ),
+                              approve: (url, orderId) =>
+                                  PayPalApprovalDialog.open(
+                                buttonContext,
+                                url,
+                                orderId,
+                              ),
+                            );
+                            if (result == null) {
+                              final state = payPal.state;
+                              if (buttonContext.mounted &&
+                                  state is PayPalPaymentFailure) {
+                                buildErrorBar(buttonContext, state.errMsg);
+                              }
+                              return;
                             }
-                            paidIntentId = checkout['intent_id'] as String;
-                          }
+                            row = result;
+                          } else {
+                            if (paidIntentId == null) {
+                              final checkout = await _callBooking({
+                                'action': 'start',
+                                'doctor_id': doctorModel.id,
+                                'start': _slot(dateTime.date, dateTime.time),
+                              });
+                              if (checkout['paid'] != true) {
+                                if (!buttonContext.mounted) return;
+                                await Stripe.instance.initPaymentSheet(
+                                  paymentSheetParameters:
+                                      SetupPaymentSheetParameters(
+                                    paymentIntentClientSecret:
+                                        checkout['client_secret'] as String,
+                                    merchantDisplayName: 'Docdoc Corp.',
+                                  ),
+                                );
+                                await Stripe.instance.presentPaymentSheet();
+                              }
+                              paidIntentId = checkout['intent_id'] as String;
+                            }
 
-                          final row = await _callBooking(
-                              {'action': 'confirm', 'intent_id': paidIntentId});
+                            row = await _callBooking({
+                              'action': 'confirm',
+                              'intent_id': paidIntentId
+                            });
+                          }
                           final appointment = AppointmentModel(
                             id: row['id'] as int,
                             doctor: doctorModel,
@@ -293,19 +320,18 @@ class ConfirmationSection extends StatelessWidget {
                               ? details['error']?.toString()
                               : null;
                           if (buttonContext.mounted) {
-                            buildErrorBar(
-                                buttonContext,
-                                message ??
-                                    'Card booking could not be completed.');
+                            buildErrorBar(buttonContext,
+                                message ?? 'Booking could not be completed.');
                           }
                         } catch (_) {
                           if (buttonContext.mounted) {
                             buildErrorBar(buttonContext,
-                                'Card booking could not be completed. Please try again.');
+                                'Booking could not be completed. Please try again.');
                           }
                         } finally {
-                          if (buttonContext.mounted)
+                          if (buttonContext.mounted) {
                             setLocalState(() => isBooking = false);
+                          }
                         }
                       },
                     );
@@ -317,6 +343,14 @@ class ConfirmationSection extends StatelessWidget {
         );
       },
     );
+  }
+
+  static String _slot(String selectedDate, String selectedTime) {
+    final date = DateFormat('EEEE, dd MMMM yyyy').parseStrict(selectedDate);
+    final time = DateFormat('hh.mm a').parseStrict(selectedTime);
+    final slot =
+        DateTime(date.year, date.month, date.day, time.hour, time.minute);
+    return DateFormat("yyyy-MM-dd'T'HH:mm:ss").format(slot);
   }
 
   static Future<Map<String, dynamic>> _callBooking(

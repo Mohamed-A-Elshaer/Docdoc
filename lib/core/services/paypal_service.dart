@@ -1,72 +1,86 @@
-import 'package:docdoc/core/helper_models/dot_env_keys.dart';
+import 'dart:developer' as developer;
+
 import 'package:docdoc/features/checkout/data/models/paypal_transaction_input_model.dart';
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_paypal_payment/flutter_paypal_payment.dart';
-
-class PayPalPaymentCancelledException implements Exception {
-  PayPalPaymentCancelledException([this.message = 'Payment cancelled.']);
-
-  final String message;
-
-  @override
-  String toString() => message;
-}
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 class PayPalPaymentFailedException implements Exception {
   PayPalPaymentFailedException(this.message);
 
   final String message;
-
-  @override
-  String toString() => message;
 }
 
 class PayPalService {
-  Future<void> makePayment({
-    required BuildContext context,
+  PayPalService(
+      {Future<Map<String, dynamic>> Function(Map<String, dynamic>)? invoke})
+      : _invoke = invoke ?? _callBooking;
+
+  final Future<Map<String, dynamic>> Function(Map<String, dynamic>) _invoke;
+
+  // Keep the approved order for retries if the confirmation response is lost.
+  ({int doctorId, String start, String orderId})? _pending;
+
+  Future<Map<String, dynamic>> makePayment({
+    required PayPalApproval approve,
     required PayPalTransactionInputModel transactionInputModel,
   }) async {
-    final result = await Navigator.of(context).push<Object?>(
-      MaterialPageRoute(
-        builder: (navContext) => PaypalCheckoutView(
-          sandboxMode: kDebugMode,
-          clientId: DotEnvKeys.paypalClientId,
-          secretKey: DotEnvKeys.paypalSecretKey,
-          transactions: transactionInputModel.toTransactionsJson(),
-          note: 'Contact us for any questions on your order.',
-          onSuccess: (params) {
-            Navigator.pop(navContext, params);
-          },
-          onError: (error) {
-            Navigator.pop(
-              navContext,
-              PayPalPaymentFailedException(_formatPayPalError(error)),
-            );
-          },
-          onCancel: () {
-            Navigator.pop(navContext, PayPalPaymentCancelledException());
-          },
-        ),
-      ),
-    );
-
-    if (result == null || result is PayPalPaymentCancelledException) {
-      throw PayPalPaymentCancelledException();
-    }
-
-    if (result is PayPalPaymentFailedException) {
-      throw result;
+    final input = transactionInputModel;
+    var action = 'start';
+    try {
+      final pending = _pending;
+      String orderId;
+      if (pending != null &&
+          pending.doctorId == input.doctorId &&
+          pending.start == input.start) {
+        orderId = pending.orderId;
+      } else {
+        final checkout = await _invoke(input.toJson());
+        orderId = checkout['order_id'] as String;
+        if (checkout['approved'] != true) {
+          final url = Uri.parse(checkout['approval_url'] as String);
+          if (url.scheme != 'https' ||
+              !(url.host == 'paypal.com' || url.host.endsWith('.paypal.com'))) {
+            throw PayPalPaymentFailedException('Invalid PayPal checkout URL.');
+          }
+          if (!await approve(url, orderId)) {
+            throw PayPalPaymentFailedException('Payment cancelled.');
+          }
+        }
+        _pending =
+            (doctorId: input.doctorId, start: input.start, orderId: orderId);
+      }
+      action = 'confirm';
+      final appointment =
+          await _invoke({'action': action, 'order_id': orderId});
+      _pending = null;
+      return appointment;
+    } on FunctionException catch (error) {
+      developer.log('booking-paypal $action failed (HTTP ${error.status})',
+          name: 'PayPalService');
+      final details = error.details;
+      if (details is Map) {
+        if (details['retry_checkout'] == true) _pending = null;
+        if (details['error'] is String) {
+          throw PayPalPaymentFailedException(details['error'] as String);
+        }
+      }
+      final message = switch (error.status) {
+        404 =>
+          'PayPal checkout is unavailable. The booking service was not found.',
+        401 => 'Please sign in again to use PayPal.',
+        _ when action == 'start' =>
+          'Could not start PayPal checkout. Please retry.',
+        _ => 'Could not verify PayPal payment. Please retry.',
+      };
+      throw PayPalPaymentFailedException(message);
     }
   }
 
-  String _formatPayPalError(Object error) {
-    if (error is Map) {
-      final message = error['message'];
-      if (message is String && message.isNotEmpty) {
-        return message;
-      }
-    }
-    return error.toString();
+  static Future<Map<String, dynamic>> _callBooking(
+      Map<String, dynamic> body) async {
+    final response = await Supabase.instance.client.functions.invoke(
+      'booking-paypal',
+      body: body,
+    );
+    return Map<String, dynamic>.from(response.data as Map);
   }
 }
