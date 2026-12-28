@@ -1,4 +1,3 @@
-import 'package:docdoc/features/bookAppoint/domain/entities/appointment_reminder_notification_entity.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -9,15 +8,15 @@ import 'package:timezone/timezone.dart' as tz;
 class LocalNotificationsService {
   static FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
       FlutterLocalNotificationsPlugin();
-  static const appointmentReminderPayload = 'my_appointments';
   static final ValueNotifier<bool> pendingAppointmentNavigation =
       ValueNotifier(false);
 
-  static void onTap(NotificationResponse response) {
-    if (response.payload == appointmentReminderPayload ||
-        AppointmentReminderNotificationIds.isReminderId(response.id)) {
-      pendingAppointmentNavigation.value = true;
-    }
+  static void onTap(NotificationResponse _) {
+    openAppointmentsFromNotification();
+  }
+
+  static void openAppointmentsFromNotification() {
+    pendingAppointmentNavigation.value = true;
   }
 
   static const androidChannelId = 'docdoc_chime';

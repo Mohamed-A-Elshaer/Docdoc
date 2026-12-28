@@ -169,7 +169,6 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
           title: copy.title,
           body: copy.body,
           scheduledAt: fireAt,
-          payload: LocalNotificationsService.appointmentReminderPayload,
         );
       } catch (e, stackTrace) {
         log(

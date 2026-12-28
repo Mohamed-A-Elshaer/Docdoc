@@ -40,9 +40,6 @@ class AppointmentReminderNotificationEntity {
 class AppointmentReminderNotificationIds {
   static const _base = 700000000;
 
-  static bool isReminderId(int? id) =>
-      id != null && id >= _base && id < _base + 150000000;
-
   static int forLead({
     required int appointmentId,
     required AppointmentReminderLead lead,

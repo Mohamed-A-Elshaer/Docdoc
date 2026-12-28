@@ -24,6 +24,10 @@ class FirebaseMessagingService {
     await _requestPermission();
     await _fetchToken();
     _configureForegroundCallbacks();
+    final initialMessage = await _firebaseMessaging.getInitialMessage();
+    if (initialMessage != null) {
+      LocalNotificationsService.openAppointmentsFromNotification();
+    }
     _firebaseMessaging.subscribeToTopic('all').then((val){
 
       log('subscribed');
@@ -70,10 +74,8 @@ class FirebaseMessagingService {
       );
     });
 
-    FirebaseMessaging.onMessageOpenedApp.listen((message) {
-      debugPrint(
-        'Notification opened app: ${message.notification?.title ?? message.data}',
-      );
+    FirebaseMessaging.onMessageOpenedApp.listen((_) {
+      LocalNotificationsService.openAppointmentsFromNotification();
     });
   }
 }

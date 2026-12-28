@@ -31,19 +31,19 @@ class _HomeViewState extends State<HomeView> {
     );
     notifications.fetchNotifications();
     LocalNotificationsService.pendingAppointmentNavigation
-        .addListener(_openReminderAppointment);
-    _openReminderAppointment();
+        .addListener(_openAppointments);
+    _openAppointments();
   }
 
   @override
   void dispose() {
     _lifecycleListener.dispose();
     LocalNotificationsService.pendingAppointmentNavigation
-        .removeListener(_openReminderAppointment);
+        .removeListener(_openAppointments);
     super.dispose();
   }
 
-  void _openReminderAppointment() {
+  void _openAppointments() {
     final pending = LocalNotificationsService.pendingAppointmentNavigation;
     if (!pending.value) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
