@@ -74,7 +74,7 @@ class _HomeViewState extends State<HomeView> {
       HomeViewBody(),
       const _MainTabPlaceholder(title: 'Messages'),
       const MyAppointmentsViewBody(showBackButton: false),
-      const ProfileView(),
+      ProfileView(onMyAppointmentsTap: () => _onItemSelected(2)),
     ];
 
     return Scaffold(

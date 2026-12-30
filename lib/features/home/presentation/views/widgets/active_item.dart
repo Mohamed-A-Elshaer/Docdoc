@@ -1,3 +1,5 @@
+import 'package:docdoc/core/widgets/user_avatar.dart';
+import 'package:docdoc/core/utils/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
@@ -10,10 +12,9 @@ class ActiveItem extends StatelessWidget {
     return isPng
         ? CircleAvatar(
             radius: 15,
-            backgroundColor: const Color(0xff000000).withOpacity(0.4),
-            child: Opacity(
-                opacity: 0.4,
-                child: Image.asset(logoName, height: 24, width: 24)))
+            backgroundColor: AppColors.primaryColor,
+            child: UserAvatar(size: 26, fallback: logoName),
+          )
         : SvgPicture.asset(logoName);
   }
 }

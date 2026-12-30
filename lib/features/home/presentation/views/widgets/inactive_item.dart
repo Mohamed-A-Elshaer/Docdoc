@@ -1,3 +1,4 @@
+import 'package:docdoc/core/widgets/user_avatar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 
@@ -8,14 +9,7 @@ class InActiveItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return isPng
-        ? CircleAvatar(
-            radius: 15,
-            // backgroundColor: Colors.white,
-            child: Image.asset(
-              logoName,
-              height: 24,
-              width: 24,
-            ))
+        ? Center(child: UserAvatar(size: 30, fallback: logoName))
         : SvgPicture.asset(logoName);
   }
 }

@@ -50,13 +50,10 @@ class _FillYourProfileViewBodyState extends State<FillYourProfileViewBody> {
                     height: 30,
                   ),
                   const SizedBox(height: 30),
-                  CircleAvatar(
+                  const CircleAvatar(
                     radius: 60,
-                    backgroundColor: const Color(0xffffffff),
-                    child: Image.asset(
-                      Assets.imagesProfAvatar,
-                      color: const Color(0xffdddddd),
-                    ),
+                    backgroundColor: Color(0xffffffff),
+                    backgroundImage: AssetImage(Assets.imagesDefaultAvatar),
                   ),
                   const SizedBox(height: 27),
                   CustomTextFormField(

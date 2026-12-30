@@ -1,4 +1,6 @@
 import 'package:docdoc/core/services/user_profile_display_notifier.dart';
+import 'package:docdoc/core/services/user_avatar_service.dart';
+import 'package:docdoc/core/widgets/user_avatar.dart';
 import 'package:docdoc/core/utils/app_colors.dart';
 import 'package:docdoc/core/utils/app_text_styles.dart';
 import 'package:docdoc/core/utils/assets.dart';
@@ -12,7 +14,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class ProfileViewBody extends StatelessWidget {
-  const ProfileViewBody({super.key});
+  const ProfileViewBody({super.key, this.onMyAppointmentsTap});
+
+  final VoidCallback? onMyAppointmentsTap;
 
   @override
   Widget build(BuildContext context) {
@@ -87,14 +91,14 @@ class ProfileViewBody extends StatelessWidget {
                           color: const Color(0xffF8F8F8),
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: 30),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             GestureDetector(
-                              onTap: () {},
+                              onTap: onMyAppointmentsTap,
                               child: Text(
-                                'My Appointment',
+                                'My Appointments',
                                 style: TextStyles.regular12.copyWith(
                                   color: const Color(0xff242424),
                                 ),
@@ -176,39 +180,67 @@ class ProfileViewBody extends StatelessWidget {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 6),
-                        image: const DecorationImage(
-                          image: AssetImage(Assets.imagesUserAvatarPlaceholder),
-                          fit: BoxFit.cover,
-                        ),
                       ),
+                      child: const UserAvatar(size: 108),
                     ),
                     Positioned(
-                      top: 96,
+                      bottom: 0,
                       right: 6,
-                      child: GestureDetector(
-                        onTap: () {},
-                        child: Container(
-                          width: 30.55,
-                          height: 30.55,
-                          decoration: BoxDecoration(
-                            color: const Color(0xffF8F8F8),
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          alignment: Alignment.center,
-                          child: SvgPicture.asset(
-                            Assets.imagesModifyAvatarIcon,
-                            width: 16,
-                            height: 16,
-                          ),
-                        ),
-                      ),
+                      child: _EditAvatarButton(),
                     ),
                   ],
                 ),
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EditAvatarButton extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final service = UserAvatarService.instance;
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) => IconButton(
+        tooltip: 'Change profile photo',
+        onPressed: service.busy
+            ? null
+            : () async {
+                String message;
+                try {
+                  if (!await service.choosePhoto()) return;
+                  message = 'Profile photo updated.';
+                } catch (_) {
+                  message =
+                      'Could not update your profile photo. Please try again.';
+                }
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(message)),
+                  );
+                }
+              },
+        alignment: Alignment.bottomRight,
+        padding: EdgeInsets.zero,
+        icon: Container(
+          width: 30.55,
+          height: 30.55,
+          decoration: BoxDecoration(
+            color: const Color(0xffF8F8F8),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+          ),
+          alignment: Alignment.center,
+          child: service.busy
+              ? const SizedBox.square(
+                  dimension: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+              : SvgPicture.asset(Assets.imagesModifyAvatarIcon,
+                  width: 16, height: 16),
         ),
       ),
     );

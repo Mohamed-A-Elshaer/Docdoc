@@ -1,7 +1,7 @@
 import 'package:docdoc/core/services/auth_email_change_session_service.dart';
 import 'package:docdoc/core/services/user_profile_display_notifier.dart';
 import 'package:docdoc/core/utils/app_text_styles.dart';
-import 'package:docdoc/core/utils/assets.dart';
+import 'package:docdoc/core/widgets/user_avatar.dart';
 import 'package:docdoc/core/utils/backend_endpoint.dart';
 import 'package:docdoc/core/widgets/custom_Intl_phone_field.dart';
 import 'package:docdoc/core/widgets/custom_app_bar.dart';
@@ -10,7 +10,6 @@ import 'package:docdoc/core/widgets/custom_text_form_field.dart';
 import 'package:docdoc/core/widgets/password_field.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:intl_phone_field/phone_number.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -277,51 +276,7 @@ class _PersonalInformationViewState extends State<PersonalInformationView> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const SizedBox(height: 18),
-                            Center(
-                              child: Stack(
-                                clipBehavior: Clip.none,
-                                children: [
-                                  Container(
-                                    width: 120,
-                                    height: 120,
-                                    decoration: const BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      image: DecorationImage(
-                                        image: AssetImage(
-                                          Assets.imagesUserAvatarPlaceholder,
-                                        ),
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 96,
-                                    right: 6,
-                                    child: GestureDetector(
-                                      onTap: () {},
-                                      child: Container(
-                                        width: 30.55,
-                                        height: 30.55,
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xffF8F8F8),
-                                          shape: BoxShape.circle,
-                                          border: Border.all(
-                                            color: Colors.white,
-                                            width: 2,
-                                          ),
-                                        ),
-                                        alignment: Alignment.center,
-                                        child: SvgPicture.asset(
-                                          Assets.imagesModifyAvatarIcon,
-                                          width: 16,
-                                          height: 16,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                            const Center(child: UserAvatar(size: 120)),
                             const SizedBox(height: 51),
                             CustomTextFormField(
                               hintText: 'Full Name',

@@ -16,6 +16,7 @@ class BottomNavigationBarEntity {
             activeImg: Assets.imagesCalendarIconActive,
             inActiveImg: Assets.imagesCalendarIcon),
         BottomNavigationBarEntity(
-            activeImg: Assets.imagesNurse, inActiveImg: Assets.imagesNurse),
+            activeImg: Assets.imagesDefaultAvatar,
+            inActiveImg: Assets.imagesDefaultAvatar),
       ];
 }

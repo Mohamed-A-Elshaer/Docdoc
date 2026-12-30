@@ -2,12 +2,14 @@ import 'package:docdoc/features/profile/presentation/views/widgets/profile_view_
 import 'package:flutter/material.dart';
 
 class ProfileView extends StatelessWidget {
-  const ProfileView({super.key});
+  const ProfileView({super.key, this.onMyAppointmentsTap});
+
+  final VoidCallback? onMyAppointmentsTap;
 
   static const routeName = 'profile';
 
   @override
   Widget build(BuildContext context) {
-    return const ProfileViewBody();
+    return ProfileViewBody(onMyAppointmentsTap: onMyAppointmentsTap);
   }
 }

@@ -1,5 +1,5 @@
 import 'package:docdoc/core/utils/app_text_styles.dart';
-import 'package:docdoc/core/utils/assets.dart';
+import 'package:docdoc/core/widgets/user_avatar.dart';
 import 'package:docdoc/core/utils/backend_endpoint.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -49,16 +49,9 @@ class ReviewItem extends StatelessWidget {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        image: DecorationImage(
-                          image: AssetImage(Assets.imagesDefaultAvatar),
-                          fit: BoxFit.cover,
-                        ),
-                      ),
+                    UserAvatar(
+                      size: 40,
+                      userId: review['user_uid']?.toString().trim() ?? '',
                     ),
                     const SizedBox(width: 12),
                     Expanded(
