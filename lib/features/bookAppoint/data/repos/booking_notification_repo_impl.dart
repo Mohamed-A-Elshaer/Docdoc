@@ -3,6 +3,7 @@ import 'dart:developer';
 import 'package:docdoc/core/services/database_service.dart';
 import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/core/services/local_notifications_service.dart';
+import 'package:docdoc/core/services/login_session_service.dart';
 import 'package:docdoc/core/utils/backend_endpoint.dart';
 import 'package:docdoc/features/bookAppoint/domain/entities/appointment_reminder_notification_entity.dart';
 import 'package:docdoc/features/bookAppoint/domain/entities/booking_success_notification_entity.dart';
@@ -130,6 +131,8 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
     DateTime? appointmentStart,
   }) async {
     if (appointmentId == null || appointmentStart == null) return;
+    final sessions = LoginSessionService.instance;
+    final deadline = sessions.storage.deadline;
 
     final start =
         appointmentStart.isUtc ? appointmentStart.toLocal() : appointmentStart;
@@ -156,20 +159,25 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
         );
       }
 
+      if (!sessions.canScheduleReminder(fireAt, deadline)) continue;
+      final id = AppointmentReminderNotificationIds.forLead(
+        appointmentId: appointmentId,
+        lead: lead,
+      );
       final copy = AppointmentReminderNotificationEntity.fromDoctorName(
         doctorName: doctorName,
         lead: lead,
       );
       try {
         await LocalNotificationsService.scheduleLocalNotification(
-          id: AppointmentReminderNotificationIds.forLead(
-            appointmentId: appointmentId,
-            lead: lead,
-          ),
+          id: id,
           title: copy.title,
           body: copy.body,
           scheduledAt: fireAt,
         );
+        if (deadline != sessions.storage.deadline || !sessions.remembered) {
+          await LocalNotificationsService.cancelLocalNotification(id);
+        }
       } catch (e, stackTrace) {
         log(
           'Failed to schedule reminder (${lead.label})',

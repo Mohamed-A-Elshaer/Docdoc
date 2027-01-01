@@ -94,8 +94,10 @@ class _SignInViewBodyState extends State<SignInViewBody> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const CustomCheckBox(
+                        CustomCheckBox(
                           text: 'Remember Me',
+                          onChanged: (checked) =>
+                              context.read<SigninCubit>().rememberMe = checked,
                         ),
                         const SizedBox(
                           width: 80,

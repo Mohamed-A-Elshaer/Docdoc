@@ -39,17 +39,21 @@ class AppointmentReminderNotificationEntity {
 
 class AppointmentReminderNotificationIds {
   static const _base = 700000000;
+  static const _appointmentCount = 50000000;
+
+  static bool isReminder(int id) =>
+      id >= _base && id < _base + _appointmentCount * 3;
 
   static int forLead({
     required int appointmentId,
     required AppointmentReminderLead lead,
   }) {
-    final bounded = appointmentId.abs() % 50000000;
+    final bounded = appointmentId.abs() % _appointmentCount;
     return _base + bounded * 3 + lead.notificationOffset;
   }
 
   static List<int> allFor(int appointmentId) {
-    final base = _base + (appointmentId.abs() % 50000000) * 3;
+    final base = _base + (appointmentId.abs() % _appointmentCount) * 3;
     // Include the former one-day reminder ID so it can still be cancelled.
     return [base, base + 1, base + 2];
   }

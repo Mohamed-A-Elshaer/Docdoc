@@ -2,6 +2,7 @@ import 'package:docdoc/features/auth/presentation/views/fill_your_profile_view.d
 import 'package:docdoc/features/auth/presentation/views/widgets/sign_in_view_body.dart';
 import 'package:docdoc/features/home/presentation/views/home_view.dart';
 import 'package:docdoc/core/services/get_it_service.dart';
+import 'package:docdoc/core/services/login_session_service.dart';
 import 'package:docdoc/core/services/database_service.dart';
 import 'package:docdoc/core/utils/backend_endpoint.dart';
 import 'package:flutter/cupertino.dart';
@@ -22,21 +23,22 @@ class SignInViewBodyBlocConsumer extends StatelessWidget {
         builder: (BuildContext context, state) {
           return const SignInViewBody();
         },
-        listener: (BuildContext context, Object? state) {
+        listener: (BuildContext context, Object? state) async {
           if (state is SigninSuccess) {
             final userUid = Supabase.instance.client.auth.currentUser?.id;
-            if (userUid != null && userUid.isNotEmpty) {
-              getIt<DatabaseService>()
-                  .markPastPendingAppointmentsAsFinishedForUser(
-                path: BackendEndpoint.addAppointmentData,
-                userUid: userUid,
-              );
-            }
+            if (userUid == null || userUid.isEmpty) return;
+            getIt<DatabaseService>()
+                .markPastPendingAppointmentsAsFinishedForUser(
+              path: BackendEndpoint.addAppointmentData,
+              userUid: userUid,
+            );
             final signedInUser = state.userEntity;
-            final missingProfileData = signedInUser.name == null ||
-                signedInUser.phone == null ||
-                signedInUser.birthdate == null ||
-                signedInUser.gender == null;
+            final missingProfileData =
+                signedInUser.isProfileCompleted != true ||
+                    signedInUser.name == null ||
+                    signedInUser.phone == null ||
+                    signedInUser.birthdate == null ||
+                    signedInUser.gender == null;
             if (missingProfileData) {
               Navigator.pushReplacementNamed(
                 context,
@@ -45,7 +47,15 @@ class SignInViewBodyBlocConsumer extends StatelessWidget {
               );
               return;
             }
-            Navigator.pushReplacementNamed(context, HomeView.routeName);
+            await LoginSessionService.instance.start(
+              rememberMe: context.read<SigninCubit>().rememberMe,
+            );
+            if (!context.mounted ||
+                Supabase.instance.client.auth.currentUser?.id != userUid) {
+              return;
+            }
+            Navigator.pushNamedAndRemoveUntil(
+                context, HomeView.routeName, (_) => false);
           }
           if (state is SigninFailure) {
             buildErrorBar(context, state.message);

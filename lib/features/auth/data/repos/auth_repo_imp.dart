@@ -8,7 +8,6 @@ import 'package:docdoc/core/services/supabase_auth_service.dart';
 import 'package:docdoc/features/auth/data/models/user_model.dart';
 import 'package:docdoc/features/auth/domain/entities/user_entity.dart';
 import 'package:docdoc/features/auth/domain/repos/auth_repo.dart';
-import 'package:docdoc/features/auth/presentation/views/fill_your_profile_view.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -66,25 +65,6 @@ class AuthRepoImp extends AuthRepo {
       );
 
       if (userData != null) {
-        // Check if profile is completed or not.
-        // Treat only explicit true as completed; null/false => not completed.
-        final bool isProfileCompleted =
-            userData['is_profile_completed'] == true;
-        if (!isProfileCompleted) {
-          if (!context.mounted) {
-            return right(UserModel.fromMap(userData));
-          }
-
-          Navigator.pushReplacementNamed(
-            context,
-            FillYourProfileView.routeName,
-            arguments: UserModel.fromMap(userData),
-          );
-
-          // Stop executing the rest of the method
-          return right(UserModel.fromMap(userData));
-        }
-
         return right(UserModel.fromMap(userData));
       }
 

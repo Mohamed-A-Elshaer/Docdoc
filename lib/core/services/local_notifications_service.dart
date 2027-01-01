@@ -1,3 +1,6 @@
+import 'dart:developer';
+
+import 'package:docdoc/features/bookAppoint/domain/entities/appointment_reminder_notification_entity.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -179,5 +182,20 @@ class LocalNotificationsService {
 
   static Future<void> cancelLocalNotification(int id) async {
     await flutterLocalNotificationsPlugin.cancel(id: id);
+  }
+
+  static Future<void> cancelAppointmentReminders() async {
+    try {
+      final pending =
+          await flutterLocalNotificationsPlugin.pendingNotificationRequests();
+      await Future.wait([
+        for (final request in pending)
+          if (AppointmentReminderNotificationIds.isReminder(request.id))
+            cancelLocalNotification(request.id),
+      ]);
+    } catch (_) {
+      log('Could not clear scheduled appointment reminders',
+          name: 'LocalNotificationsService');
+    }
   }
 }

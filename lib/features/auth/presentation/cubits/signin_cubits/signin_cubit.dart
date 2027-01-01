@@ -1,6 +1,5 @@
-import 'package:bloc/bloc.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:meta/meta.dart';
 
 import '../../../domain/entities/user_entity.dart';
 import '../../../domain/repos/auth_repo.dart';
@@ -10,6 +9,7 @@ part 'signin_state.dart';
 class SigninCubit extends Cubit<SigninState> {
   SigninCubit(this.authRepo) : super(SigninInitial());
   final AuthRepo authRepo;
+  bool rememberMe = false;
 
   Future<void> signInUser(
       String email, String password, BuildContext context) async {

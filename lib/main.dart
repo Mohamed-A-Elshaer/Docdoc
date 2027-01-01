@@ -6,6 +6,8 @@ import 'package:docdoc/core/services/custom_bloc_observer.dart';
 import 'package:docdoc/core/services/firebase_messaging_service.dart';
 import 'package:docdoc/core/services/get_it_service.dart';
 import 'package:docdoc/core/services/local_notifications_service.dart';
+import 'package:docdoc/core/services/login_session_service.dart';
+import 'package:docdoc/core/services/remember_me_storage.dart';
 import 'package:docdoc/core/services/shared_preferences_singelton.dart';
 import 'package:docdoc/features/splash/presentation/views/splash_view.dart';
 import 'package:flutter/material.dart';
@@ -28,7 +30,12 @@ Future<void> main() async {
   await DotEnvKeys.load();
   await Prefs.init();
   Bloc.observer = CustomBlocObserver();
+  final sessionStorage = RememberMeStorage(
+    persistSessionKey:
+        'sb-${Uri.parse(Environment.supabaseUrl).host.split('.').first}-auth-token',
+  );
   await Supabase.initialize(
+    authOptions: FlutterAuthClientOptions(localStorage: sessionStorage),
     url: Environment.supabaseUrl,
     anonKey: Environment.supabaseAnonKey,
   );
@@ -42,6 +49,8 @@ Future<void> main() async {
   FirebaseAnalytics.instance;
   await FirebaseMessagingService.instance.initialize();
   await LocalNotificationsService.init();
+  await LoginSessionService.instance
+      .initialize(sessionStorage, rootNavigatorKey);
   runApp(const Docdoc());
 }
 

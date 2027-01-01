@@ -1,4 +1,5 @@
 import 'package:docdoc/core/utils/assets.dart';
+import 'package:docdoc/core/services/login_session_service.dart';
 import 'package:docdoc/core/widgets/custom_app_bar.dart';
 import 'package:docdoc/features/profile/presentation/views/faq_view.dart';
 import 'package:docdoc/features/profile/presentation/views/language_view.dart';
@@ -72,7 +73,7 @@ class SettingsView extends StatelessWidget {
               iconAssetPath: Assets.imagesLogoutIcon,
               label: 'Logout',
               textColor: _logoutLabelColor,
-              onTap: () {},
+              onTap: LoginSessionService.instance.logout,
             ),
           ],
         ),
