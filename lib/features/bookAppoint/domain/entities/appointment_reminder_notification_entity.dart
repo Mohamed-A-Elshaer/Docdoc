@@ -13,6 +13,29 @@ enum AppointmentReminderLead {
   final Duration beforeAppointment;
   final String label;
   final int notificationOffset;
+
+  static AppointmentReminderLead? forSavedReminder({
+    required int minutes,
+    required DateTime fireAt,
+    required DateTime? appointmentStart,
+    required String? status,
+    required DateTime now,
+  }) {
+    if (status != 'pending' ||
+        appointmentStart == null ||
+        !fireAt.isAfter(now)) {
+      return null;
+    }
+    for (final lead in values) {
+      if (lead.beforeAppointment.inMinutes == minutes &&
+          appointmentStart
+              .subtract(lead.beforeAppointment)
+              .isAtSameMomentAs(fireAt)) {
+        return lead;
+      }
+    }
+    return null;
+  }
 }
 
 class AppointmentReminderNotificationEntity {

@@ -15,14 +15,42 @@ class LoginSessionService with WidgetsBindingObserver {
   late final GlobalKey<NavigatorState> _navigator;
   Timer? _timer;
   String? _activeUser;
+  int _generation = 0;
   GoTrueClient get _auth => Supabase.instance.client.auth;
 
   bool get remembered => storage.permits(_auth.currentSession?.user.id);
 
-  bool canScheduleReminder(DateTime fireAt, DateTime? originalDeadline) =>
-      originalDeadline != null &&
-      originalDeadline == storage.deadline &&
-      storage.permits(_auth.currentSession?.user.id, reminderAt: fireAt);
+  // A new login is a different session even for the same account.
+  int? get activeSession {
+    if (_activeUser == null || _activeUser != _auth.currentSession?.user.id) {
+      return null;
+    }
+    if (storage.deadline != null && !remembered) return null;
+    return _generation;
+  }
+
+  Future<void> scheduleReminder({
+    required int session,
+    required int id,
+    required DateTime fireAt,
+    required String title,
+    required String body,
+  }) async {
+    if (session != activeSession) return;
+    if (storage.deadline != null &&
+        !storage.permits(_activeUser, reminderAt: fireAt)) {
+      return;
+    }
+    await LocalNotificationsService.scheduleLocalNotification(
+      id: id,
+      title: title,
+      body: body,
+      scheduledAt: fireAt,
+    );
+    if (session != activeSession) {
+      await LocalNotificationsService.cancelLocalNotification(id);
+    }
+  }
 
   Future<void> initialize(
       RememberMeStorage store, GlobalKey<NavigatorState> navigator) async {
@@ -72,6 +100,7 @@ class LoginSessionService with WidgetsBindingObserver {
   }
 
   Future<void> _clear() async {
+    _generation++;
     _activeUser = null;
     _timer?.cancel();
     LocalNotificationsService.pendingAppointmentNavigation.value = false;

@@ -213,7 +213,7 @@ class _EditAvatarButton extends StatelessWidget {
                 String message;
                 try {
                   if (!await service.choosePhoto()) return;
-                  message = 'Profile photo updated.';
+                  message = 'Profile photo updated successfully.';
                 } catch (_) {
                   message =
                       'Could not update your profile photo. Please try again.';

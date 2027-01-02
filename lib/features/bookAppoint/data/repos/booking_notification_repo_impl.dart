@@ -132,7 +132,7 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
   }) async {
     if (appointmentId == null || appointmentStart == null) return;
     final sessions = LoginSessionService.instance;
-    final deadline = sessions.storage.deadline;
+    final session = sessions.activeSession;
 
     final start =
         appointmentStart.isUtc ? appointmentStart.toLocal() : appointmentStart;
@@ -159,7 +159,7 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
         );
       }
 
-      if (!sessions.canScheduleReminder(fireAt, deadline)) continue;
+      if (session == null || session != sessions.activeSession) return;
       final id = AppointmentReminderNotificationIds.forLead(
         appointmentId: appointmentId,
         lead: lead,
@@ -169,15 +169,13 @@ class BookingNotificationRepoImpl implements BookingNotificationRepo {
         lead: lead,
       );
       try {
-        await LocalNotificationsService.scheduleLocalNotification(
+        await sessions.scheduleReminder(
+          session: session,
           id: id,
           title: copy.title,
           body: copy.body,
-          scheduledAt: fireAt,
+          fireAt: fireAt,
         );
-        if (deadline != sessions.storage.deadline || !sessions.remembered) {
-          await LocalNotificationsService.cancelLocalNotification(id);
-        }
       } catch (e, stackTrace) {
         log(
           'Failed to schedule reminder (${lead.label})',

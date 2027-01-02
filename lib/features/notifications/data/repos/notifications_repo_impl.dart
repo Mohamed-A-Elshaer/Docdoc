@@ -2,6 +2,9 @@ import 'dart:async';
 import 'dart:developer';
 
 import 'package:docdoc/core/api_services/doctor_module.dart';
+import 'package:docdoc/core/helper_functions/parse_appointment_start_time.dart';
+import 'package:docdoc/core/services/login_session_service.dart';
+import 'package:docdoc/features/bookAppoint/domain/entities/appointment_reminder_notification_entity.dart';
 import 'package:docdoc/core/helper_models/doctor_model.dart';
 import 'package:docdoc/core/services/database_service.dart';
 import 'package:docdoc/core/utils/backend_endpoint.dart';
@@ -21,6 +24,7 @@ class NotificationsRepoImpl extends ChangeNotifier
   Timer? _visibilityTimer;
   int _fetchGeneration = 0;
   String? _loadedUserId;
+  int? _restoredSession;
 
   @override
   List<AppNotificationEntity> get items =>
@@ -71,6 +75,7 @@ class NotificationsRepoImpl extends ChangeNotifier
   @override
   Future<void> fetchNotifications() async {
     final generation = ++_fetchGeneration;
+    final session = LoginSessionService.instance.activeSession;
     final userId = _currentUserId;
     if (_loadedUserId != userId) {
       _loadedUserId = userId;
@@ -123,6 +128,9 @@ class NotificationsRepoImpl extends ChangeNotifier
             doctorName: doctorName,
           );
         }).toList();
+        if (session != null && session != _restoredSession) {
+          unawaited(_restoreReminders(session, generation, appointmentById));
+        }
       } catch (_) {
         if (generation != _fetchGeneration || userId != _currentUserId) return;
         _items = rows
@@ -144,6 +152,56 @@ class NotificationsRepoImpl extends ChangeNotifier
     } finally {
       _scheduleNextReminderRefresh();
       notifyListeners();
+    }
+  }
+
+  // Home fetches notifications on every login and resume. Use the unfiltered
+  // rows because future reminders are intentionally hidden from the inbox.
+  Future<void> _restoreReminders(int session, int generation,
+      Map<int, Map<String, dynamic>> appointments) async {
+    final sessions = LoginSessionService.instance;
+    final scheduled = <int>{};
+    var failed = false;
+    for (final item in _items) {
+      if (generation != _fetchGeneration || session != sessions.activeSession) {
+        return;
+      }
+      if (item.kind != AppNotificationKind.reminder) continue;
+      final appointment = appointments[item.appointmentId];
+      final lead = AppointmentReminderLead.forSavedReminder(
+        minutes: item.reminderLeadMinutes,
+        fireAt: item.createdAt,
+        appointmentStart: parseAppointmentStartTime(appointment?['start_time']),
+        status: appointment?['status']?.toString(),
+        now: DateTime.now(),
+      );
+      if (lead == null) continue;
+      final id = AppointmentReminderNotificationIds.forLead(
+        appointmentId: item.appointmentId,
+        lead: lead,
+      );
+      if (!scheduled.add(id)) continue;
+      final copy = AppointmentReminderNotificationEntity.fromDoctorName(
+        doctorName: item.doctorName,
+        lead: lead,
+      );
+      try {
+        await sessions.scheduleReminder(
+          session: session,
+          id: id,
+          fireAt: item.createdAt,
+          title: item.listTitle,
+          body: copy.body,
+        );
+      } catch (error) {
+        failed = true;
+        log('Failed to restore an appointment reminder', error: error);
+      }
+    }
+    if (!failed &&
+        generation == _fetchGeneration &&
+        session == sessions.activeSession) {
+      _restoredSession = session;
     }
   }
 
